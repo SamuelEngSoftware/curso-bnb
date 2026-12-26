@@ -235,6 +235,7 @@ dialog{border:2px solid var(--az);border-radius:6px;background:var(--bg);color:v
 
 /* ---------- movimento: curto, só para o olho acompanhar ---------- */
 :root{interpolate-size:allow-keywords}
+#aula{overflow-x:clip}
 details:is(.per,.sol,.mat,.qd)::details-content,.mt details::details-content{height:0;overflow:clip;opacity:0;transition:height .24s ease-out,opacity .2s,content-visibility .24s allow-discrete}
 details:is(.per,.sol,.mat,.qd)[open]::details-content,.mt details[open]::details-content{height:auto;opacity:1}
 .bt1,.bt2,.sw,.prox i,.lapis,.filt button,.cx i,.sol>summary,.barra button,.abas svg{transition:transform .12s ease-out}
