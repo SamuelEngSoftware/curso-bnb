@@ -1,4 +1,4 @@
-const V='curso-bnb-8927e5015a',F=["./", "app.js", "aulas.js", "estado.js", "fontes/schibsted-grotesk-latin-wght-normal.woff2", "fontes/source-sans-3-latin-wght-italic.woff2", "fontes/source-sans-3-latin-wght-normal.woff2", "icone-180.png", "icone-192.png", "icone-512.png", "index.html", "lista.js", "manifest.webmanifest"];
+const V='curso-bnb-a1b88db389',F=["./", "app.js", "aulas.js", "estado.js", "fontes/schibsted-grotesk-latin-wght-normal.woff2", "fontes/source-sans-3-latin-wght-italic.woff2", "fontes/source-sans-3-latin-wght-normal.woff2", "icone-180.png", "icone-192.png", "icone-512.png", "index.html", "lista.js", "manifest.webmanifest"];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(F.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('curso-bnb-')&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;
