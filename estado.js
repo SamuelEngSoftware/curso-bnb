@@ -5,21 +5,35 @@ const dataLocal=(d=new Date())=>{try{return new Intl.DateTimeFormat('en-CA',{tim
 const dias=s=>{const [a,m,d]=s.split('-').map(Number);return Math.round(Date.UTC(a,m-1,d)/864e5)};
 const soma=(s,n)=>new Date((dias(s)+n)*864e5).toISOString().slice(0,10);
 const valida=s=>/^\d{4}-\d\d-\d\d$/.test(s)&&!isNaN(dias(s))&&soma(s,0)===s;
-const novo=()=>({regs:{},qz:{},er:{}});
+const novo=()=>({regs:{},qz:{},er:{},si:{}});
 const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 /* Junta duas versões do mesmo assunto sem perder registro: une tudo, e o apagado vence. */
 function junta(a,b){
   a=a||novo();b=b||novo();const r=novo();
   for(const o of [a.regs,b.regs])for(const k in o||{}){const v=o[k],w=r.regs[k];if(!w||(v&&v.x))r.regs[k]=v}
   for(const o of [a.qz,b.qz])for(const k in o||{}){const v=o[k],w=r.qz[k];if(!w||v.t>w.t||(v.t===w.t&&!v.c))r.qz[k]=v}
-  /* caderno de erros: vale a última edição, e o apagado vence */
-  for(const o of [a.er,b.er])for(const k in o||{}){const v=o[k],w=r.er[k];if(!v||w&&w.x)continue;if(!w||v.x||v.q>w.q||(v.q===w.q&&canon(v)>canon(w)))r.er[k]=v}
+  /* caderno de erros e simulados: vale a última edição, e o apagado vence */
+  for(const c of ['er','si'])for(const o of [a[c],b[c]])for(const k in o||{}){const v=o[k],w=r[c][k];if(!v||w&&w.x)continue;if(!w||v.x||v.q>w.q||(v.q===w.q&&canon(v)>canon(w)))r[c][k]=v}
   return r;
 }
 const canon=v=>v&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>k+':'+canon(v[k])).join()+'}':JSON.stringify(v);
 const igual=(a,b)=>canon(a)===canon(b);
 const regs=d=>Object.entries((d&&d.regs)||{}).filter(([,r])=>r&&!r.x&&valida(r.d)).map(([k,r])=>({id:k,...r})).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.id<b.id?-1:1);
 const erros=d=>Object.entries((d&&d.er)||{}).filter(([,r])=>r&&!r.x&&typeof r.t==='string'&&r.t.trim()).map(([k,r])=>({id:k,...r})).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.id<b.id?-1:1);
+/* simulados em ordem de data, com os totais */
+const sims=d=>Object.entries((d&&d.si)||{}).filter(([,r])=>r&&!r.x&&r.m&&valida(r.d)).map(([k,r])=>{const m={};let f=0,a=0;for(const c in r.m){const F=num((r.m[c]||[])[0]),A=Math.min(num((r.m[c]||[])[1]),F);if(F){m[c]=[F,A];f+=F;a+=A}}return{...r,id:k,m,f,a,w:[0,1,2].map(i=>num((r.w||[])[i]))}}).filter(s=>s.f).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.id<b.id?-1:1);
+/* cada ponto da linha é a média das porcentagens dele e dos dois anteriores */
+const media3=v=>v.map((_,i)=>{const p=v.slice(Math.max(0,i-2),i+1);return p.reduce((s,x)=>s+x.a/x.f,0)/p.length});
+/* confere o formulário: campos {codigo:[fiz,acertei]} em texto */
+function confereSim(campos,w,d,hoje=dataLocal()){
+  if(!valida(d))return{erro:'Escolha a data do simulado.'};if(d>hoje)return{erro:'Essa data ainda não chegou.'};
+  const m={},ok=x=>/^\d{1,3}$/.test(x);let f=0,a=0;
+  for(const c in campos){const [F,A]=campos[c].map(x=>String(x).trim());if(F===''&&A==='')continue;if(!ok(F)||!ok(A))return{erro:'Preencha os dois campos com números inteiros.',onde:c};if(+F===0&&+A===0)continue;if(+A>+F)return{erro:'Você não pode acertar mais do que fez.',onde:c};m[c]=[+F,+A];f+=+F;a+=+A}
+  if(!f)return{erro:'Preencha pelo menos uma matéria.'};
+  const W=w.map(x=>String(x).trim());if(W.some(x=>x!==''&&!ok(x)))return{erro:'Em “por que errou”, use só números inteiros.',onde:'w'};
+  const n=W.map(x=>+x||0),s=n[0]+n[1]+n[2];if(s>f-a)return{erro:`Você errou ${f-a}, mas os motivos somam ${s}.`,onde:'w'};
+  return{d,m,f,a,w:n};
+}
 /* uma anotação por linha */
 const linhas=t=>[...new Set(String(t).split(/\n+/).map(x=>x.replace(/\s+/g,' ').trim().slice(0,400)).filter(Boolean))].slice(0,30);
 const num=v=>Number.isInteger(v)&&v>0?v:0;
@@ -61,8 +75,8 @@ function confere(f,a,d,hoje=dataLocal(),obrig=true){
 const pct=(a,f)=>!f?'':Math.min(100,Math.floor(100*a/f))+'%';
 const nota=(a,f)=>!f?'':f<10?a+' de '+f:pct(a,f);
 /* Só o que é diferente do que já está na conta */
-function difere(v,rem){const o={};rem=rem||novo();for(const g of ['regs','qz','er'])for(const k in v[g])if(!igual(v[g][k],(rem[g]||{})[k]||null))(o[g]=o[g]||{})[k]=v[g][k];return o}
+function difere(v,rem){const o={};rem=rem||novo();for(const g of ['regs','qz','er','si'])for(const k in v[g])if(!igual(v[g][k],(rem[g]||{})[k]||null))(o[g]=o[g]||{})[k]=v[g][k];return o}
 const dataBR=s=>s?s.split('-').reverse().join('/'):'';
-return{erros,linhas,dataLocal,soma,dias,novo,id,junta,igual,regs,resumo,recente,confere,pct,nota,difere,dataBR,INT,MIN_Q,MIN_PCT};
+return{sims,media3,confereSim,erros,linhas,dataLocal,soma,dias,novo,id,junta,igual,regs,resumo,recente,confere,pct,nota,difere,dataBR,INT,MIN_Q,MIN_PCT};
 })();
 if(typeof module!=='undefined')module.exports=Estado;
