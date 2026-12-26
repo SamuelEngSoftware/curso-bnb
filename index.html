@@ -6,6 +6,7 @@
 @font-face{font-family:"Schibsted Grotesk";font-style:normal;font-weight:200 900;font-display:swap;src:url(fontes/schibsted-grotesk-latin-wght-normal.woff2) format("woff2")}
 @font-face{font-family:"Source Sans 3";font-style:normal;font-weight:200 900;font-display:swap;src:url(fontes/source-sans-3-latin-wght-normal.woff2) format("woff2")}
 @font-face{font-family:"Source Sans 3";font-style:italic;font-weight:200 900;font-display:swap;src:url(fontes/source-sans-3-latin-wght-italic.woff2) format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:200 900;font-display:swap;src:url(fontes/jetbrains-mono-latin-wght-normal.woff2) format("woff2")}
 
 :root{color-scheme:light dark;--bg:light-dark(#fff,#10121c);--ink:light-dark(#171923,#e9ebf5);--mut:light-dark(#5b6072,#a2a8bf);--az:light-dark(#1f35c7,#9fb0ff);--faixa:light-dark(#1f35c7,#22349b);--mk:light-dark(#ffe66b,#5d5210);--ln:light-dark(#d9dce8,#2d3247);--sf:light-dark(#f3f5fc,#191c2a);--ok:light-dark(#0b6b43,#7fdcae);--okb:light-dark(#dcf5e8,#12382a);--er:light-dark(#a8271c,#ffaaa0);--erb:light-dark(#fde6e3,#47201c)}
 :root{--capa:light-dark(#16278f,#151f5e);--grifo:light-dark(#ffe66b,#e3cd57);--traco:light-dark(#b4bace,#4b526e);--bt:light-dark(#1f35c7,#3a4fd3)}
@@ -194,6 +195,37 @@ dialog{border:2px solid var(--az);border-radius:6px;background:var(--bg);color:v
 @media(max-width:560px){.fim{grid-template-columns:minmax(0,1fr)}.fim .prx{text-align:left}.fim>span{display:none}}
 .txt .marca-e{border-top:1px solid var(--ln);margin:0;padding-top:26px;color:var(--er);font-size:17px}.quiz>.marca-e:first-child{border:0}.marca-e+.q{border:0;padding-top:4px}.ajr{margin:32px 0!important}
 .tv th{white-space:nowrap}@media(max-width:560px){.txt .tv :is(th,td){padding-inline:9px}}
+
+/* ---------- caneta ---------- */
+.lapis{position:fixed;right:max(16px,2.4vw);bottom:28px;z-index:12;width:60px;height:60px;border-radius:50%;border:0;background:#ffe66b;color:#171923;display:grid;place-items:center;box-shadow:0 0 0 3px var(--bg)}.lapis svg{width:30px;height:30px}.lapis i{position:absolute;right:1px;top:1px;width:15px;height:15px;border-radius:50%;background:var(--az);border:3px solid var(--bg);box-sizing:content-box;margin:-3px}
+@media(max-width:760px){.lapis{bottom:calc(80px + env(safe-area-inset-bottom))}}
+.cad .lapis{display:none}.lapis svg,.barra svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.barra{position:sticky;top:0;z-index:13;background:var(--bg);border-bottom:2px solid var(--az);display:flex;align-items:center;gap:4px 14px;padding:6px 12px;user-select:none;-webkit-user-select:none}
+.gb{display:flex;align-items:center;gap:2px}.barra button,.mais>summary{min-width:46px;min-height:46px;padding:0 9px;border:0;background:none;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-weight:600;font-size:16px}.barra svg{width:24px;height:24px;flex:none}
+.barra button:disabled{opacity:.35;cursor:default}.barra [data-f][aria-pressed=true]{background:var(--faixa);color:#fff}.barra .gros button{width:46px}.gros i{width:24px;border-radius:9px;background:currentColor;display:block}.gros [aria-pressed=true]{background:var(--sf);box-shadow:inset 0 0 0 2px var(--az)}
+.cor i{width:26px;height:26px;border-radius:50%;display:block}.cor{padding:0!important}.cor[aria-pressed=true] i{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--az)}
+.dica{color:var(--mut);font-size:16px;line-height:1.25}.barra .pronto{margin-left:auto;background:#ffe66b;color:#171923;padding:0 16px}
+.mais{position:relative}.mais>summary{list-style:none;gap:4px}.mais>summary::-webkit-details-marker{display:none}.mais>summary i{width:5px;height:5px;border-radius:50%;background:currentColor}
+.mais>div{position:absolute;right:0;top:54px;width:270px;background:var(--bg);border:2px solid var(--az);border-radius:4px;padding:6px}.mais>div button{width:100%;justify-content:space-between;text-align:left}
+.mais [role=switch] i{width:42px;height:24px;border-radius:12px;background:var(--mut);position:relative;flex:none}.mais [role=switch] i::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:var(--bg)}.mais [aria-checked=true] i{background:var(--ok)}.mais [aria-checked=true] i::after{left:21px}
+@media(max-width:980px){.barra{gap:4px 8px;padding-inline:8px}.barra .gb span:not(.dica){display:none}}
+@media(max-width:760px){.barra{flex-wrap:wrap;gap:4px 0;padding:5px 6px}.gb{gap:0}.barra .pronto{order:1}.barra .pronto span{display:none}.barra .cores,.barra .gros{order:2}.barra .gros{margin-left:14px}.barra button,.mais>summary,.barra .pronto{min-width:44px;padding:0 4px}.mais>div{right:-50px}.escrevendo .abas{display:none}.escrevendo body{padding-bottom:0}}
+.viva{position:fixed;inset:0;z-index:11;pointer-events:none}.tinta{position:absolute;left:0;top:0;width:880px;height:100%;overflow:visible;pointer-events:none;z-index:5}.tinta path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.mt.tinta,.viva.mt{mix-blend-mode:multiply}
+@media(prefers-color-scheme:dark){.mt.tinta,.viva.mt{mix-blend-mode:screen}}
+.tc0{stroke:light-dark(#171923,#f2f3fa)}.tc1{stroke:light-dark(#1f35c7,#9fb0ff)}.tc2{stroke:light-dark(#d0261a,#ff8d80)}.tc3{stroke:light-dark(#0b7a4a,#6fe0a8)}
+.tm0{stroke:light-dark(#ffe14d,#7d6c00)}.tm1{stroke:light-dark(#a9efb5,#1e6b35)}.tm2{stroke:light-dark(#ffb9dc,#86305c)}.tm3{stroke:light-dark(#a9d8ff,#1f5488)}
+.sc0 i{background:light-dark(#171923,#f2f3fa)}.sc1 i{background:light-dark(#1f35c7,#9fb0ff)}.sc2 i{background:light-dark(#d0261a,#ff8d80)}.sc3 i{background:light-dark(#0b7a4a,#6fe0a8)}
+.sm0 i{background:light-dark(#ffe14d,#7d6c00)}.sm1 i{background:light-dark(#a9efb5,#1e6b35)}.sm2 i{background:light-dark(#ffb9dc,#86305c)}.sm3 i{background:light-dark(#a9d8ff,#1f5488)}
+/* a folha: largura fixa de 880, igual em todo aparelho; nada aqui pode depender do tamanho da tela */
+.cad .capa{margin:auto;overflow:hidden;position:relative}.cad .pg{width:880px;position:relative;transform-origin:0 0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-x pan-y pinch-zoom;cursor:crosshair}
+.cad.perto .pg{touch-action:none}.cad.dedo .pg{touch-action:pinch-zoom}.cad.poe-esp .pg{cursor:copy}.cad .op:disabled{pointer-events:none}
+.aula.cad{padding-bottom:0}.cad .pg .g{max-width:none;padding-inline:32px}.cad .corpo{display:block;padding-bottom:90px}.cad .nav{display:none}.cad .corpo .col{max-width:none;width:640px}
+.cad .cab h1{font-size:46px}.cad .cab .res{font-size:19px;max-width:620px}.cad .txt pre{white-space:pre-wrap;overflow-wrap:anywhere;overflow:visible}.cad .txt :is(.w,.rol){overflow:visible}.cad .txt td,.cad .txt th{overflow-wrap:anywhere}.cad .txt .tv :is(th,td){padding-inline:12px;overflow-wrap:normal}
+.cad .txt h2{font-size:32px}.cad .txt .virada{padding:34px 36px 30px}.cad .txt .virada b{font-size:37px}.cad .txt .virada~h2{font-size:26px}.cad .txt .virada~h2:has(+.quiz,+p+.quiz,+.rev){font-size:32px}
+.cad .exr{padding-inline:28px}.cad .per>summary{position:relative;padding:18px 190px 18px 0}.cad .per>summary::after{position:absolute;right:0;top:18px;min-height:0}
+.cad .fim{grid-template-columns:repeat(2,minmax(0,1fr))}.cad .fim .prx{text-align:right}.cad .fim>span{display:block}
+.txt .esp,.esp{max-width:none;margin:18px 0;border:1px solid var(--ln);border-radius:4px;background:radial-gradient(circle,var(--ln) 1.3px,transparent 1.6px) 0 0/22px 22px;position:relative;width:784px}.esp span{position:absolute;right:8px;bottom:6px;display:flex;gap:6px}.esp button{min-height:44px;padding:0 12px;border:0;background:var(--bg);color:var(--az);font-weight:600;border-radius:4px}
 </style></head><body>
 <header class="topo"><div class="g"><a class="marca" href="#inicio">Curso BNB</a><nav class="abas" aria-label="Partes do sistema"><a href="#inicio">Estudar</a><a href="#revisar">Revisar</a><a href="#edital">Edital</a><a href="#evolucao">Evolução</a></nav><span id="sinc" role="status"></span></div></header>
 <main id="casa"><h1 class="oculto">Curso BNB</h1><section class="hero"><div class="g"><div class="cartoes" id="cartoes"></div><div class="folha" id="folha"></div></div></section>
@@ -202,4 +234,4 @@ dialog{border:2px solid var(--az);border-radius:6px;background:var(--bg);color:v
 <main id="aula" class="aula" hidden></main>
 <dialog id="dlg" aria-labelledby="dlgt"><form method="dialog" novalidate><h2 id="dlgt"></h2><p id="dlgp"></p><div class="cps"><label>Fiz<input id="dF" inputmode="numeric" autocomplete="off" maxlength="4"></label><label>Acertei<input id="dA" inputmode="numeric" autocomplete="off" maxlength="4"></label></div><details class="qd"><summary>Foi em outro dia?</summary><label>Data<input id="dD" type="date"></label></details><p class="er" id="dE" role="alert"></p><div class="bts"><button class="bt1" id="dS" type="submit">Salvar</button><button class="bt2" type="button" id="dC">Cancelar</button></div></form></dialog>
 <div id="aviso" role="status" hidden></div>
-<script src="aulas.js"></script><script src="lista.js"></script><script src="estado.js"></script><script src="app.js"></script></body></html>
+<script src="aulas.js"></script><script src="lista.js"></script><script src="estado.js"></script><script src="tinta.js"></script><script src="app.js"></script></body></html>

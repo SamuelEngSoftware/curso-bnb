@@ -270,12 +270,12 @@ function indice(n){
 }
 async function abre(n,md){
   const a=AULAS[n-1];if(!a){location.hash='inicio';return}
-  const rota=location.hash;nAula=n;modo=md;$('acao')?.removeAttribute('id');soltaIndice();scrollTo(0,0);aula.className='aula';
+  const rota=location.hash;nAula=n;modo=md;$('acao')?.removeAttribute('id');soltaIndice();Tinta.sai();scrollTo(0,0);aula.className='aula';
   aula.innerHTML='<div class="g"><p style="padding-top:40px">Abrindo a aula…</p></div>';
   let h;try{h=TEXTO[a.f];if(!h)throw 0}catch(e){if(location.hash===rota)aula.innerHTML=`<div class="g"><p style="padding-top:40px">A aula não carregou.</p><p class="bts"><button class="bt1" id="denovo">Tentar de novo</button><a class="bt2" href="#inicio">Voltar</a></p></div>`,$('denovo').onclick=()=>abre(n,md);return}
   if(location.hash!==rota)return;
   const pr=AULAS[n-2],nx=AULAS[n];
-  aula.innerHTML=`<div class="cab"><div class="g"><p class="onde"><b>${esc(a.m)}</b><span>Aula ${n}, importância ${a.p.toLowerCase()}</span></p><h1>${esc(a.t)}</h1><p class="res"></p><div class="rapido">${md?`<a class="bt2" href="#aula-${n}">Ver a aula completa</a>`:`<a class="bt2" href="#revisar-${n}">Fazer só a revisão</a><a class="bt2 pdf" data-a="pdf" data-n="${n}" href="pdf/${a.f.replace('html','pdf')}" download>Baixar em PDF</a>`}</div></div></div><div class="g corpo">${md?'':'<nav class="nav" aria-label="Partes da aula"></nav>'}<div class="col"><div class="txt">${h}</div><div class="acao" id="acao"></div>${md?'':`<div class="fim">${pr?`<a href="#aula-${pr.n}"><span>Aula anterior</span>${esc(pr.t)}</a>`:'<span></span>'}${nx?`<a class="prx" href="#aula-${nx.n}"><span>Aula seguinte</span>${esc(nx.t)}</a>`:'<span></span>'}</div>`}</div></div>`;
+  aula.innerHTML=`<div class="pg"><div class="cab"><div class="g"><p class="onde"><b>${esc(a.m)}</b><span>Aula ${n}, importância ${a.p.toLowerCase()}</span></p><h1>${esc(a.t)}</h1><p class="res"></p><div class="rapido">${md?`<a class="bt2" href="#aula-${n}">Ver a aula completa</a>`:`<a class="bt2" href="#revisar-${n}">Fazer só a revisão</a><a class="bt2 pdf" data-a="pdf" data-n="${n}" href="pdf/${a.f.replace('html','pdf')}" download>Baixar em PDF</a>`}</div></div></div><div class="g corpo">${md?'':'<nav class="nav" aria-label="Partes da aula"></nav>'}<div class="col"><div class="txt">${h}</div><div class="acao" id="acao"></div>${md?'':`<div class="fim">${pr?`<a href="#aula-${pr.n}"><span>Aula anterior</span>${esc(pr.t)}</a>`:'<span></span>'}${nx?`<a class="prx" href="#aula-${nx.n}"><span>Aula seguinte</span>${esc(nx.t)}</a>`:'<span></span>'}</div>`}</div></div></div>`;
   const rs=aula.querySelector('.txt .resumo');if(rs){aula.querySelector('.res').innerHTML=md?(md==='refazer'?(erradas(n).length?'Só as questões que você errou.':'Você já acertou todas.'):'Tente responder antes de reler. O resumo fica no fim.'):rs.innerHTML;rs.remove()}
   aula.querySelector('.txt .tec')?.remove();
   const qs=[...aula.querySelectorAll('.q')],er0=erradas(n);
@@ -290,13 +290,13 @@ async function abre(n,md){
     indice(n);
     ls('curso-ultima',cod(n));
   }
-  calc();acaoAula();document.title=a.t;
+  calc();acaoAula();document.title=a.t;if(!md)Tinta.monta(aula,cod(n),avisa,true);
   const lugar=md||R[n-1].est?0:lj('curso-lugar',{})[cod(n)],alvo=lugar&&marcos()[lugar];
-  if(alvo){alvo.scrollIntoView();foca(alvo);avisa('Aberta onde você parou.')}else foca(aula.querySelector('h1'));
+  if(alvo){alvo.scrollIntoView();if(aula.classList.contains('cad'))scrollBy(0,-70);foca(alvo);avisa('Aberta onde você parou.')}else foca(aula.querySelector('h1'));
 }
 aula.addEventListener('click',e=>{const l=e.target.closest('[data-v]');if(l){e.preventDefault();const h=$(l.dataset.v);h.focus({preventScroll:true});h.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}});
 /* guarda o trecho em que a leitura parou, não o pixel: vale mesmo com a tela girada */
-const marcos=()=>[...aula.querySelectorAll('.txt>*,.q')];
+const marcos=()=>[...aula.querySelectorAll('.txt>*:not(.esp),.q')];
 let tLugar;addEventListener('scroll',()=>{clearTimeout(tLugar);tLugar=setTimeout(()=>{
   if(tela!=='aula'||modo||!$('acao'))return;const g=lj('curso-lugar',{});let i=0;marcos().forEach((x,j)=>{if(x.offsetHeight&&x.getBoundingClientRect().top<=90)i=j});
   g[cod(nAula)]=i;ls('curso-lugar',JSON.stringify(g));
@@ -312,7 +312,7 @@ function rota(){
   for(const k of ['casa','revisar','edital','evolucao','aula'])$(k).hidden=k!==(tela==='inicio'?'casa':tela);
   const ab=m?(m[1]==='aula'?'inicio':'revisar'):tela;document.querySelectorAll('.abas a').forEach(x=>x.getAttribute('href')==='#'+ab?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current'));
   if(m)return abre(+m[2],m[1]==='aula'?'':m[1]);
-  soltaIndice();nAula=0;scrollTo(0,0);document.title=(tela==='inicio'?'':{revisar:'Revisar',edital:'Edital',evolucao:'Evolução'}[tela]+', ')+'Curso BNB desenvolvimento';desenha();foca($(tela==='inicio'?'casa':tela).querySelector('h1'));
+  soltaIndice();Tinta.sai();nAula=0;scrollTo(0,0);document.title=(tela==='inicio'?'':{revisar:'Revisar',edital:'Edital',evolucao:'Evolução'}[tela]+', ')+'Curso BNB desenvolvimento';desenha();foca($(tela==='inicio'?'casa':tela).querySelector('h1'));
 }
 addEventListener('hashchange',rota);rota();abriu=true;sinc();liga();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
