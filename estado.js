@@ -5,18 +5,23 @@ const dataLocal=(d=new Date())=>{try{return new Intl.DateTimeFormat('en-CA',{tim
 const dias=s=>{const [a,m,d]=s.split('-').map(Number);return Math.round(Date.UTC(a,m-1,d)/864e5)};
 const soma=(s,n)=>new Date((dias(s)+n)*864e5).toISOString().slice(0,10);
 const valida=s=>/^\d{4}-\d\d-\d\d$/.test(s)&&!isNaN(dias(s))&&soma(s,0)===s;
-const novo=()=>({regs:{},qz:{}});
+const novo=()=>({regs:{},qz:{},er:{}});
 const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 /* Junta duas versões do mesmo assunto sem perder registro: une tudo, e o apagado vence. */
 function junta(a,b){
   a=a||novo();b=b||novo();const r=novo();
   for(const o of [a.regs,b.regs])for(const k in o||{}){const v=o[k],w=r.regs[k];if(!w||(v&&v.x))r.regs[k]=v}
   for(const o of [a.qz,b.qz])for(const k in o||{}){const v=o[k],w=r.qz[k];if(!w||v.t>w.t||(v.t===w.t&&!v.c))r.qz[k]=v}
+  /* caderno de erros: vale a última edição, e o apagado vence */
+  for(const o of [a.er,b.er])for(const k in o||{}){const v=o[k],w=r.er[k];if(!v||w&&w.x)continue;if(!w||v.x||v.q>w.q||(v.q===w.q&&canon(v)>canon(w)))r.er[k]=v}
   return r;
 }
 const canon=v=>v&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>k+':'+canon(v[k])).join()+'}':JSON.stringify(v);
 const igual=(a,b)=>canon(a)===canon(b);
 const regs=d=>Object.entries((d&&d.regs)||{}).filter(([,r])=>r&&!r.x&&valida(r.d)).map(([k,r])=>({id:k,...r})).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.id<b.id?-1:1);
+const erros=d=>Object.entries((d&&d.er)||{}).filter(([,r])=>r&&!r.x&&typeof r.t==='string'&&r.t.trim()).map(([k,r])=>({id:k,...r})).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.id<b.id?-1:1);
+/* uma anotação por linha */
+const linhas=t=>[...new Set(String(t).split(/\n+/).map(x=>x.replace(/\s+/g,' ').trim().slice(0,400)).filter(Boolean))].slice(0,30);
 const num=v=>Number.isInteger(v)&&v>0?v:0;
 function resumo(d,hoje=dataLocal()){
   const R=regs(d);let f=0,a=0;for(const r of R){const F=num(r.f);f+=F;a+=Math.min(num(r.a),F)}
@@ -56,8 +61,8 @@ function confere(f,a,d,hoje=dataLocal(),obrig=true){
 const pct=(a,f)=>!f?'':Math.min(100,Math.floor(100*a/f))+'%';
 const nota=(a,f)=>!f?'':f<10?a+' de '+f:pct(a,f);
 /* Só o que é diferente do que já está na conta */
-function difere(v,rem){const o={};rem=rem||novo();for(const g of ['regs','qz'])for(const k in v[g])if(!igual(v[g][k],(rem[g]||{})[k]||null))(o[g]=o[g]||{})[k]=v[g][k];return o}
+function difere(v,rem){const o={};rem=rem||novo();for(const g of ['regs','qz','er'])for(const k in v[g])if(!igual(v[g][k],(rem[g]||{})[k]||null))(o[g]=o[g]||{})[k]=v[g][k];return o}
 const dataBR=s=>s?s.split('-').reverse().join('/'):'';
-return{dataLocal,soma,dias,novo,id,junta,igual,regs,resumo,recente,confere,pct,nota,difere,dataBR,INT,MIN_Q,MIN_PCT};
+return{erros,linhas,dataLocal,soma,dias,novo,id,junta,igual,regs,resumo,recente,confere,pct,nota,difere,dataBR,INT,MIN_Q,MIN_PCT};
 })();
 if(typeof module!=='undefined')module.exports=Estado;

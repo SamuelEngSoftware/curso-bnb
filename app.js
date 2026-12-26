@@ -161,16 +161,35 @@ async function pdf(e,b,n){
 const apaga=(n,ids)=>muda(n,d=>{for(const i of ids)if(d.regs[i])d.regs[i]={...d.regs[i],x:1}});
 /* apagado sempre vence entre aparelhos; por isso desfazer cria uma cópia nova */
 const volta=(n,ids)=>muda(n,d=>{for(const i of ids){const {x,...r}=d.regs[i]||{};if(r.d)d.regs[E.id()]=r}});
+const apagaE=(n,ids)=>muda(n,d=>{for(const i of ids)if(d.er[i])d.er[i]={x:1}});
+const poeE=(d,t)=>{const i=E.id();d.er[i]={d:E.dataLocal(),t,q:Date.now()};return i};
 let dlgFn=null;
+/* o campo de erro só aparece quando a conta mostra que houve erro */
+const veErro=()=>{if(dlgTipo==='x')return;const f=+$('dF').value,a=$('dA').value.trim();$('dXl').hidden=!(f>0&&a!==''&&+a<f)};
+let dlgTipo='';
+function prepara(tipo){dlgTipo=tipo;const so=tipo==='x';document.querySelector('.cps').hidden=so;document.querySelector('.qd').hidden=so;$('dXl').hidden=!so;$('dX').value='';$('dE').textContent=''}
+function anota(n,id){
+  prepara('x');const at=id&&(doc(n).er||{})[id];$('dlgt').textContent=at?'Mudar a anotação':'Caderno de erros';$('dlgp').textContent=AULAS[n-1].t+'.';
+  $('dXt').textContent=at?'Anotação':'O que você errou ou confundiu?';$('dXs').hidden=!!at;if(at)$('dX').value=at.t;
+  dlgFn=()=>{
+    const L=E.linhas($('dX').value);if(!L.length){$('dE').textContent='Escreva uma frase.';return}
+    $('dlg').close();
+    if(at){muda(n,d=>{d.er[id]={...at,t:L.join(' '),q:Date.now()}});avisa('Anotação mudada.');return}
+    let ids=[];muda(n,d=>{ids=L.map(t=>poeE(d,t))});avisa(L.length>1?'Erros anotados.':'Erro anotado.',()=>apagaE(n,ids));
+  };
+  $('dlg').showModal();$('dX').focus();
+}
+$('dF').addEventListener('input',veErro);$('dA').addEventListener('input',veErro);
 function pede(n,tipo){
+  prepara(tipo);$('dXt').textContent='O que você errou? Se quiser, anote.';$('dXs').hidden=false;
   const rev=tipo==='r';$('dlgt').textContent=rev?'Revisão feita':'Questões do TEC';
   $('dlgp').textContent=AULAS[n-1].t+(rev?'. Fez questões do TEC? Se não fez, deixe em branco.':'. Quantas você fez agora?');
   $('dF').value=$('dA').value='';$('dD').value=$('dD').max=E.dataLocal();$('dE').textContent='';document.querySelector('.qd').open=false;
   dlgFn=()=>{
     const r=E.confere($('dF').value,$('dA').value,$('dD').value,E.dataLocal(),!rev);
     if(r.erro){$('dE').textContent=r.erro;return}
-    const id=E.id(),reg={d:r.d,t:tipo};if(r.f){reg.f=r.f;reg.a=r.a}
-    $('dlg').close();muda(n,d=>{d.regs[id]=reg});avisa(rev?'Revisão guardada.':'Questões guardadas.',()=>apaga(n,[id]));
+    const id=E.id(),reg={d:r.d,t:tipo},L=r.f>r.a?E.linhas($('dX').value):[];let ids=[];if(r.f){reg.f=r.f;reg.a=r.a}
+    $('dlg').close();muda(n,d=>{d.regs[id]=reg;ids=L.map(t=>poeE(d,t))});avisa(rev?'Revisão guardada.':'Questões guardadas.',()=>{apaga(n,[id]);if(ids.length)apagaE(n,ids)});
   };
   $('dlg').showModal();if(!rev)$('dF').focus();else $('dS').focus();
 }
@@ -180,6 +199,11 @@ document.addEventListener('click',e=>{
   if(b.dataset.a==='marca')marca(n);
   else if(b.dataset.a==='q'||b.dataset.a==='r')pede(n,b.dataset.a);
   else if(b.dataset.a==='apaga'){const i=[b.dataset.i];apaga(n,i);avisa('Registro apagado.',()=>volta(n,i))}
+  else if(b.dataset.a==='erro')anota(n);
+  else if(b.dataset.a==='muda')anota(n,b.dataset.i);
+  else if(b.dataset.a==='sei'||b.dataset.a==='naosei'){const i=b.dataset.i,ok=b.dataset.a==='sei'?1:0,poe=v=>muda(n,d=>{if(d.er[i]&&!d.er[i].x)d.er[i]={...d.er[i],ok:v,q:Date.now()}});poe(ok);if(ok)avisa('Boa. A anotação saiu da lista, mas continua guardada.',()=>poe(0))}
+  else if(b.dataset.a==='tiraerro'){const i=b.dataset.i,v=doc(n).er[i];apagaE(n,[i]);avisa('Anotação apagada.',()=>muda(n,d=>{d.er[E.id()]={...v,q:Date.now()}}))}
+  else if(b.dataset.a==='outra')sorteia();
   else if(b.dataset.a==='todas'){$('filt').firstChild.click();$('busca').focus()}
   else if(b.dataset.a==='mais'){vermais=true;desenha()}
   else if(b.dataset.a==='csv')baixa();else if(b.dataset.a==='liga')liga2();else if(b.dataset.a==='desliga')desliga();else if(b.dataset.a==='agora')Promise.all([sincroniza(),sincT()]).then(()=>avisa(conta==='ok'?'Sincronizado.':'Não consegui agora. Seu progresso está guardado aqui.'));else if(b.dataset.a==='leva')leva();else if(b.dataset.a==='traz')traz();
@@ -217,8 +241,21 @@ function tRevisar(){
   html($('revisar'),`<h1>Revisar</h1>${v.length||er.length?'<p>O que você já estudou volta sozinho para cá. Pode deixar para outro dia; nada se perde.</p>':''}`+
    (v.length?v.map(a=>{const r=R[a.n-1];return `<div class="rv"><div><b>${esc(a.t)}</b><small>${esc(a.m)}${r.f?`. No TEC, você acertou ${E.nota(r.a,r.f)}`:''}</small></div><div class="bts"><a class="bt1" href="#revisar-${a.n}" aria-label="Abrir revisão: ${esc(a.t)}">Abrir revisão</a><button class="bt2" data-a="r" data-n="${a.n}" aria-label="Já revisei: ${esc(a.t)}">Já revisei</button></div></div>`}).join('')+(pr.length>v.length?`<button class="sut" data-a="mais">Ver outros</button>`:'')
     :vazio())+
-   (er.length?`<section class="erros"><h2>Questões do curso que você errou</h2><p>Quando você acerta, a questão sai daqui.</p>`+er.map(([a,q])=>`<div class="rv"><div><b>${esc(a.t)}</b><small>${plural(q.length,'questão','questões')}</small></div><div class="bts"><a class="bt2" href="#refazer-${a.n}" aria-label="Refazer: ${esc(a.t)}">Refazer</a></div></div>`).join('')+'</section>':''));
+   (er.length?`<section class="erros"><h2>Questões do curso que você errou</h2><p>Quando você acerta, a questão sai daqui.</p>`+er.map(([a,q])=>`<div class="rv"><div><b>${esc(a.t)}</b><small>${plural(q.length,'questão','questões')}</small></div><div class="bts"><a class="bt2" href="#refazer-${a.n}" aria-label="Refazer: ${esc(a.t)}">Refazer</a></div></div>`).join('')+'</section>':'')+cartaoTreino()+caderno());
 }
+const lisE=(n,L)=>`<ul class="ces">${L.map(x=>`<li${x.ok?' class="ap"':''}><p>${esc(x.t)}</p><div class="ac">${x.ok?`<button class="sut" data-a="naosei" data-n="${n}" data-i="${esc(x.id)}">Voltar para a lista</button><button class="sut" data-a="tiraerro" data-n="${n}" data-i="${esc(x.id)}">Apagar</button>`:`<button class="sut" data-a="sei" data-n="${n}" data-i="${esc(x.id)}">Já aprendi</button><button class="sut" data-a="muda" data-n="${n}" data-i="${esc(x.id)}">Mudar</button>`}</div></li>`).join('')}</ul>`;
+function caderno(){
+  const ab=new Set([...$('revisar').querySelectorAll('details[open]')].map(x=>x.dataset.k)),o=k=>`data-k="${k}"${ab.has(k)?' open':''}`;
+  const T=AULAS.map(a=>[a,E.erros(doc(a.n))]).filter(x=>x[1].length),P=T.map(([a,l])=>[a,l.filter(x=>!x.ok)]).filter(x=>x[1].length),J=T.map(([a,l])=>[a,l.filter(x=>x.ok)]).filter(x=>x[1].length);
+  return `<section class="bloco"><h2>Caderno de erros</h2><p>${P.length?'O que você errou no TEC, por assunto. Quando não errar mais, toque em “Já aprendi”.':J.length?'Você já aprendeu tudo o que tinha anotado.':'Quando errar no TEC, anote aqui em uma frase o que confundiu. A anotação volta para você na revisão daquele assunto.'}</p>`+
+    P.map(([a,l])=>`<details class="mat" ${o('ce'+a.i)}><summary><b>${esc(a.t)}</b><small>${esc(l[l.length-1].t)}</small><span>${plural(l.length,'erro','erros')}</span></summary>${lisE(a.n,l)}<p style="margin:10px 0 0"><button class="sut" data-a="erro" data-n="${a.n}">Anotar outro</button></p></details>`).join('')+
+    (J.length?`<details class="mat" ${o('ceok')}><summary><b>Já aprendi</b><small>Ficam guardadas aqui</small><span>${J.reduce((s,x)=>s+x[1].length,0)}</span></summary>${J.map(([a,l])=>`<p style="margin:16px 0 4px"><b>${esc(a.t)}</b></p>${lisE(a.n,l)}`).join('')}</details>`:'')+
+    (P.length||J.length?'':`<p>Para anotar, abra uma aula ou o <a href="#edital">Edital</a> e toque em “Anotar um erro”.</p>`)+'</section>';
+}
+const paraTreino=()=>AULAS.filter(a=>R[a.n-1].est);
+const cartaoTreino=()=>`<section class="bloco"><h2>Treino misturado</h2><p>Questões sorteadas das aulas que você já estudou, sem dizer de qual assunto é cada uma. É assim que a prova faz. Sem relógio e sem nota; pare quando quiser.</p>${paraTreino().length>1?'<a class="bt1" href="#treino">Treinar misturado</a>':'<p>Fica disponível quando você tiver duas aulas marcadas como estudadas.</p>'}</section>`;
+/* erros do assunto dentro da própria aula */
+function tMeus(){const el=$('meus');if(!el||!nAula)return;const L=E.erros(doc(nAula)).filter(x=>!x.ok);html(el,L.length?`<section class="meus"><h2>${modo?'Antes de começar, seus erros neste assunto':'Seus erros neste assunto'}</h2>${lisE(nAula,L)}</section>`:'')}
 const NT={e:'Estudei',r:'Revisei',q:'Questões'};
 function tEdital(){
   const ab=new Set([...$('edital').querySelectorAll('details[open]')].map(x=>x.dataset.k));
@@ -226,7 +263,7 @@ function tEdital(){
   html($('edital'),`<h1>Edital</h1><p>Edital de 2022 do BNB, ajustado para a FGV. Anote aqui as questões que fizer no TEC.</p>`+ORD.map(m=>{
     const v=AULAS.filter(a=>a.m===m),e=v.filter(a=>R[a.n-1].est).length,f=v.reduce((s,a)=>s+R[a.n-1].f,0),c=v.reduce((s,a)=>s+R[a.n-1].a,0);
     return `<details class="mat" ${o('m'+ORD.indexOf(m))}><summary><b${e===v.length?' class="gr"':''}>${esc(m)}</b><small>${esc(v.slice(0,4).map(a=>a.t).join(', '))}</small><span>${e} de ${v.length}${f?`<br>${E.nota(c,f)} no TEC`:''}</span></summary>`+v.map(a=>{const r=R[a.n-1];
-      return `<div class="mt${r.est?' gr':''}">${caixa(a.n,r)}<div><a class="n" href="#aula-${a.n}"><span>${esc(a.t)}</span></a><small>Importância ${a.p.toLowerCase()}, aula ${a.n} da fila</small>${r.f?`<div class="nums"><span>Fiz ${r.f}</span><span>Acertei ${r.a}</span><span>Errei ${r.f-r.a}</span>${r.f>9?`<b>${E.pct(r.a,r.f)}</b>`:''}</div>`:''}<button class="sut" data-a="q" data-n="${a.n}" aria-label="Anotar questões: ${esc(a.t)}">Anotar questões</button>
+      return `<div class="mt${r.est?' gr':''}">${caixa(a.n,r)}<div><a class="n" href="#aula-${a.n}"><span>${esc(a.t)}</span></a><small>Importância ${a.p.toLowerCase()}, aula ${a.n} da fila</small>${r.f?`<div class="nums"><span>Fiz ${r.f}</span><span>Acertei ${r.a}</span><span>Errei ${r.f-r.a}</span>${r.f>9?`<b>${E.pct(r.a,r.f)}</b>`:''}</div>`:''}<div class="par"><button class="sut" data-a="q" data-n="${a.n}" aria-label="Anotar questões: ${esc(a.t)}">Anotar questões</button><button class="sut" data-a="erro" data-n="${a.n}" aria-label="Anotar um erro: ${esc(a.t)}">Anotar um erro</button></div>
       <details ${o('d'+a.n)}><summary>Texto do edital, filtro do TEC e histórico</summary><p>${a.e?'<b>Edital de 2022:</b> '+esc(a.e):'Não estava no edital de 2022. Entrou porque a FGV costuma cobrar.'}</p><p><b>No TEC:</b> ${esc(a.c)} <button class="sut" data-a="tec" data-n="${a.n}">Copiar</button></p>${r.regs.length?`<ul class="hist">${r.regs.slice().reverse().map(x=>`<li><span>${E.dataBR(x.d)}: ${(NT[x.t]||'').toLowerCase()}${x.f?`, acertei ${x.a} de ${x.f}`:''}</span><button class="sut" data-a="apaga" data-n="${a.n}" data-i="${esc(x.id)}" aria-label="Apagar registro de ${E.dataBR(x.d)}">Apagar</button></li>`).join('')}</ul>`:''}${r.proxima&&!r.pronta?`<p>Volta para Revisar em ${E.dataBR(r.proxima)}.</p>`:''}</details></div></div>`}).join('')+'</details>'}).join(''));
 }
 function tEvolucao(){
@@ -253,12 +290,12 @@ function traz(){
   };i.click();
 }
 async function baixa(){
-  const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"',L=[['Ordem','Importância','Matéria','Assunto','Estudado','Fiz','Acertei','Errei','% de acerto','Último estudo ou revisão','Revisões']];
-  AULAS.forEach((a,i)=>{const r=R[i];L.push([a.n,a.p,a.m,a.t,r.est?'Sim':'Não',r.f||'',r.f?r.a:'',r.f?r.f-r.a:'',E.pct(r.a,r.f),E.dataBR(r.ultimo),r.revs||''])});
+  const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"',L=[['Ordem','Importância','Matéria','Assunto','Estudado','Fiz','Acertei','Errei','% de acerto','Último estudo ou revisão','Revisões','Erros anotados']];
+  AULAS.forEach((a,i)=>{const r=R[i];L.push([a.n,a.p,a.m,a.t,r.est?'Sim':'Não',r.f||'',r.f?r.a:'',r.f?r.f-r.a:'',E.pct(r.a,r.f),E.dataBR(r.ultimo),r.revs||'',E.erros(doc(a.n)).map(x=>x.t).join(' | ')])});
   try{await down.save({filename:'estudos-bnb.csv',data:'\ufeff'+L.map(l=>l.map(q).join(';')).join('\r\n')})}catch(e){avisa('A cópia não foi baixada.')}
 }
 const ORD=['Português','Raciocínio Lógico','Lógica de Programação','Arquitetura de Software','Engenharia de Software','Linguagens e Tecnologias','Banco de Dados','Computação em Nuvem','Segurança e LGPD','Governança, SO e Redes'];
-const TELAS={inicio:tInicio,revisar:tRevisar,edital:tEdital,evolucao:tEvolucao,aula:()=>acaoAula()};
+const TELAS={inicio:tInicio,revisar:tRevisar,edital:tEdital,evolucao:tEvolucao,treino:()=>{},aula:()=>{acaoAula();tMeus()}};
 const refoca=(id,n)=>foca(document.querySelector(id)||document.querySelector(`main:not([hidden]) [data-a=q][data-n="${n}"]`)||document.querySelector('main:not([hidden]) h1'));
 function desenha(){
   const at=document.activeElement,id=at&&at.dataset&&at.dataset.a?`main:not([hidden]) [data-a="${at.dataset.a}"][data-n="${at.dataset.n}"]`:null;
@@ -278,13 +315,13 @@ function widTV(el){
 }
 const qid=q=>{let h=5381;for(const c of q.querySelector('p').textContent.replace(/\s+/g,' '))h=(h*33^c.codePointAt(0))>>>0;return 'q'+h.toString(36)};
 const desce=el=>{const h=el.offsetHeight;el.style.overflow='clip';move(el,[{height:0,opacity:0},{height:h+'px',opacity:1}],240);setTimeout(()=>el.style.overflow='',260)};
-function quiz(q,iq,n){
+function quiz(q,iq,n,fim){
   const c=+q.dataset.c,ol=q.querySelector('ol.a'),ex=q.querySelector('.exp'),ops=document.createElement('div');ops.className='ops';
   [...ol.children].forEach((li,i)=>{const b=document.createElement('button');b.className='op';b.innerHTML=`<b>${'ABCDE'[i]}</b><span>${li.innerHTML}</span>`;b.onclick=()=>{
     [...ops.children].forEach((x,j)=>{x.disabled=true;if(j===c)x.classList.add('ok');else if(j===i)x.classList.add('no')});
     ex.querySelector('.vd')?.remove();const p=document.createElement('p');p.className='vd';p.textContent=i===c?'Certo, letra '+'ABCDE'[c]+'.':'Você marcou '+'ABCDE'[i]+'. A resposta é a letra '+'ABCDE'[c]+'.';ex.prepend(p);ex.hidden=false;foca(p);
     if(!ex.querySelector('.de')){const r=document.createElement('button');r.className='de';r.textContent='Responder de novo';r.onclick=()=>{[...ops.children].forEach(x=>{x.disabled=false;x.classList.remove('ok','no')});ex.hidden=true;ops.children[0].focus()};ex.append(r)}
-    desce(ex);
+    if(fim)fim(ex,i===c);desce(ex);
     const at=doc(n).qz[iq],ok=i===c?1:0;if(!at||at.c!==ok)muda(n,d=>{d.qz[iq]={c:ok,t:Date.now()}});
   };ops.append(b)});
   ol.replaceWith(ops);ex.hidden=true;
@@ -292,7 +329,7 @@ function quiz(q,iq,n){
 function acaoAula(){
   const el=$('acao');if(!el||!nAula)return;const r=R[nAula-1],n=nAula,nx=AULAS.find(a=>a.n>n&&!R[a.n-1].est);
   if(modo==='refazer'){html(el,`<p>${erradas(n).length?'As que você acertar saem de Revisar.':'<b>Nenhuma questão errada neste assunto.</b>'}</p><div class="bts"><a class="bt1" href="#revisar">Voltar para Revisar</a></div>`);return}
-  html(el,(r.est?`<p><b>Aula estudada.</b>${r.pronta?' Terminou a revisão? Toque em “Já revisei”.':''}</p>`:`<p><b>Terminou?</b> Marque, e o assunto volta em Revisar daqui a alguns dias.</p>`)+`<div class="bts">${r.est?(modo||r.pronta?`<button class="bt1" data-a="r" data-n="${n}">Já revisei</button>`:nx?`<a class="bt1" href="#aula-${nx.n}">Próxima aula</a>`:''):`<button class="bt1" data-a="marca" data-n="${n}">Marcar como estudada</button>`}<button class="bt2" data-a="q" data-n="${n}">Anotar questões do TEC</button><button class="bt2" data-a="tec" data-n="${n}">Copiar filtro do TEC</button>${r.est?`<button class="sut" data-a="marca" data-n="${n}">Desmarcar</button>`:''}</div>${r.f?`<p style="margin:14px 0 0">No TEC, neste assunto: ${r.a} de ${r.f} ${r.f>9?` (${E.pct(r.a,r.f)})`:''}.</p>`:''}`);
+  html(el,(r.est?`<p><b>Aula estudada.</b>${r.pronta?' Terminou a revisão? Toque em “Já revisei”.':''}</p>`:`<p><b>Terminou?</b> Marque, e o assunto volta em Revisar daqui a alguns dias.</p>`)+`<div class="bts">${r.est?(modo||r.pronta?`<button class="bt1" data-a="r" data-n="${n}">Já revisei</button>`:nx?`<a class="bt1" href="#aula-${nx.n}">Próxima aula</a>`:''):`<button class="bt1" data-a="marca" data-n="${n}">Marcar como estudada</button>`}<button class="bt2" data-a="q" data-n="${n}">Anotar questões do TEC</button><button class="bt2" data-a="erro" data-n="${n}">Anotar um erro</button><button class="bt2" data-a="tec" data-n="${n}">Copiar filtro do TEC</button>${r.est?`<button class="sut" data-a="marca" data-n="${n}">Desmarcar</button>`:''}</div>${r.f?`<p style="margin:14px 0 0">No TEC, neste assunto: ${r.a} de ${r.f} ${r.f>9?` (${E.pct(r.a,r.f)})`:''}.</p>`:''}`);
 }
 /* índice da aula: três grupos, com a seção atual marcada */
 function indice(n){
@@ -318,14 +355,43 @@ function indice(n){
   nav.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.contains('ab')){abreL(false);b.focus()}});
   soltaIndice=()=>{ac.abort();cancelAnimationFrame(fila);soltaIndice=()=>{}};ve();
 }
+const texto=async a=>{let h;h=TEXTO[a.f];if(!h)throw 0;return h};
+/* ---------- treino misturado: uma questão por vez, sem dizer o assunto ---------- */
+let vistasT=new Set(),ultT='';
+async function sorteia(){
+  const el=$('treino'),A0=paraTreino();calc();
+  const topo='<h1>Treino misturado</h1>';
+  if(A0.length<2){html(el,topo+'<p>Marque pelo menos duas aulas como estudadas, e as questões delas aparecem aqui misturadas.</p><a class="bt1" href="#inicio">Ver as aulas</a>');return}
+  /* sorteia primeiro a matéria, para as maiores não tomarem conta; prefere assunto diferente do anterior */
+  const sort=v=>v[Math.floor(Math.random()*v.length)];let esc1=null;
+  try{
+    for(let t=0;t<60&&!esc1;t++){
+      if(t===40)vistasT.clear();
+      const ms=[...new Set(A0.map(a=>a.m))],cand=A0.filter(a=>a.i!==ultT),m=sort(ms),v=cand.filter(a=>a.m===m);if(!v.length)continue;
+      const a=sort(v),tp=document.createElement('template');tp.innerHTML=await texto(a);
+      const qz=doc(a.n).qz||{},Q=[...tp.content.querySelectorAll('.q')].map(q=>({q,id:qid(q)})).filter(x=>!vistasT.has(a.i+x.id));if(!Q.length)continue;
+      /* errada antes aparece mais; certa antes, menos */
+      const P=Q.map(x=>qz[x.id]?qz[x.id].c?1:5:2);let s=Math.random()*P.reduce((x,y)=>x+y,0),i=0;while(i<Q.length-1&&(s-=P[i])>0)i++;esc1={a,...Q[i]};
+    }
+    if(!esc1)throw 0;
+  }catch(e){html(el,topo+'<p>Não consegui abrir as questões agora.</p><button class="bt1" data-a="outra">Tentar de novo</button>');return}
+  if(tela!=='treino')return;
+  const {a,q,id}=esc1;vistasT.add(a.i+id);ultT=a.i;el._h='';el.innerHTML=topo+'<p>Antes de responder, pense: de que assunto é?</p><div class="txt tre"></div>';
+  const cx=el.querySelector('.tre'),nq=document.importNode(q,true);cx.append(nq);
+  quiz(nq,id,a.n,()=>{
+    if(cx.querySelector('.deq'))return;const d=document.createElement('div');d.className='deq';
+    d.innerHTML=`<p>Era de <b>${esc(a.t)}</b>, em ${esc(a.m)}.</p><div class="bts"><button class="bt1" data-a="outra">Próxima questão</button><a class="bt2" href="#aula-${a.n}">Abrir a aula</a><a class="bt2" href="#revisar">Parar</a></div>`;cx.append(d);
+  });
+  scrollTo(0,0);foca(el.querySelector('h1'));move(cx,[{opacity:0},{opacity:1}],170);
+}
 async function abre(n,md){
   const a=AULAS[n-1];if(!a){location.hash='inicio';return}
   const rota=location.hash;nAula=n;modo=md;$('acao')?.removeAttribute('id');soltaIndice();Tinta.sai();scrollTo(0,0);aula.className='aula';
   aula.innerHTML='<div class="g"><p style="padding-top:40px">Abrindo a aula…</p></div>';
-  let h;try{h=TEXTO[a.f];if(!h)throw 0}catch(e){if(location.hash===rota)aula.innerHTML=`<div class="g"><p style="padding-top:40px">A aula não carregou.</p><p class="bts"><button class="bt1" id="denovo">Tentar de novo</button><a class="bt2" href="#inicio">Voltar</a></p></div>`,$('denovo').onclick=()=>abre(n,md);return}
+  let h;try{h=await texto(a)}catch(e){if(location.hash===rota)aula.innerHTML=`<div class="g"><p style="padding-top:40px">A aula não carregou.</p><p class="bts"><button class="bt1" id="denovo">Tentar de novo</button><a class="bt2" href="#inicio">Voltar</a></p></div>`,$('denovo').onclick=()=>abre(n,md);return}
   if(location.hash!==rota)return;
   const pr=AULAS[n-2],nx=AULAS[n];
-  aula.innerHTML=`<div class="pg"><div class="cab"><div class="g"><p class="onde"><b>${esc(a.m)}</b><span>Aula ${n}, importância ${a.p.toLowerCase()}</span></p><h1>${esc(a.t)}</h1><p class="res"></p><div class="rapido">${md?`<a class="bt2" href="#aula-${n}">Ver a aula completa</a>`:`<a class="bt2" href="#revisar-${n}">Fazer só a revisão</a><a class="bt2 pdf" data-a="pdf" data-n="${n}" href="pdf/${a.f.replace('html','pdf')}" download>Baixar em PDF</a>`}</div></div></div><div class="g corpo">${md?'':'<nav class="nav" aria-label="Partes da aula"></nav>'}<div class="col"><div class="txt">${h}</div><div class="acao" id="acao"></div>${md?'':`<div class="fim">${pr?`<a href="#aula-${pr.n}"><span>Aula anterior</span>${esc(pr.t)}</a>`:'<span></span>'}${nx?`<a class="prx" href="#aula-${nx.n}"><span>Aula seguinte</span>${esc(nx.t)}</a>`:'<span></span>'}</div>`}</div></div></div>`;
+  aula.innerHTML=`<div class="pg"><div class="cab"><div class="g"><p class="onde"><b>${esc(a.m)}</b><span>Aula ${n}, importância ${a.p.toLowerCase()}</span></p><h1>${esc(a.t)}</h1><p class="res"></p><div class="rapido">${md?`<a class="bt2" href="#aula-${n}">Ver a aula completa</a>`:`<a class="bt2" href="#revisar-${n}">Fazer só a revisão</a><a class="bt2 pdf" data-a="pdf" data-n="${n}" href="pdf/${a.f.replace('html','pdf')}" download>Baixar em PDF</a>`}</div></div></div><div class="g corpo">${md?'':'<nav class="nav" aria-label="Partes da aula"></nav>'}<div class="col">${md?'<div id="meus"></div>':''}<div class="txt">${h}</div><div class="acao" id="acao"></div>${md?'':'<div id="meus"></div>'}${md?'':`<div class="fim">${pr?`<a href="#aula-${pr.n}"><span>Aula anterior</span>${esc(pr.t)}</a>`:'<span></span>'}${nx?`<a class="prx" href="#aula-${nx.n}"><span>Aula seguinte</span>${esc(nx.t)}</a>`:'<span></span>'}</div>`}</div></div></div>`;
   const rs=aula.querySelector('.txt .resumo');if(rs){aula.querySelector('.res').innerHTML=md?(md==='refazer'?(erradas(n).length?'Só as questões que você errou.':'Você já acertou todas.'):'Tente responder antes de reler. O resumo fica no fim.'):rs.innerHTML;rs.remove()}
   aula.querySelector('.txt .tec')?.remove();
   const qs=[...aula.querySelectorAll('.q')],er0=erradas(n);
@@ -340,7 +406,7 @@ async function abre(n,md){
     indice(n);
     ls('curso-ultima',cod(n));
   }
-  calc();acaoAula();document.title=a.t+', Hub BNB';if(!md)Tinta.monta(aula,cod(n),avisa,true);
+  calc();acaoAula();tMeus();document.title=a.t+', Hub BNB';if(!md)Tinta.monta(aula,cod(n),avisa,true);
   const lugar=md||R[n-1].est?0:lj('curso-lugar',{})[cod(n)],alvo=lugar&&marcos()[lugar];
   if(alvo){alvo.scrollIntoView();if(aula.classList.contains('cad'))scrollBy(0,-70);foca(alvo);avisa('Aberta onde você parou.')}else foca(aula.querySelector('h1'));
 }
@@ -364,11 +430,11 @@ function rota(){
   if($('dlg').open)$('dlg').close();$('aviso').hidden=true;
   const m=location.hash.match(/^#(aula|revisar|refazer)-(\d+)$/),t=m?'aula':(location.hash.slice(1)||'inicio');
   tela=TELAS[t]?t:'inicio';vermais=false;
-  for(const k of ['casa','revisar','edital','evolucao','aula'])$(k).hidden=k!==(tela==='inicio'?'casa':tela);
-  const ab=m?(m[1]==='aula'?'inicio':'revisar'):tela;document.querySelectorAll('.abas a').forEach(x=>x.getAttribute('href')==='#'+ab?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current'));
+  for(const k of ['casa','revisar','edital','evolucao','treino','aula'])$(k).hidden=k!==(tela==='inicio'?'casa':tela);
+  const ab=m?(m[1]==='aula'?'inicio':'revisar'):tela==='treino'?'revisar':tela;document.querySelectorAll('.abas a').forEach(x=>x.getAttribute('href')==='#'+ab?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current'));
   const era=antes,vai=m?+m[2]:0;lado=era===null||!era&&!vai?0:!era?1:!vai?-1:vai<era?-1:1;
   if(m){abre(+m[2],m[1]==='aula'?'':m[1]).then(()=>{chega(aula.querySelector('.pg'));antes=vai});return}
-  soltaIndice();Tinta.sai();nAula=0;scrollTo(0,0);document.title=(tela==='inicio'?'':{revisar:'Revisar',edital:'Edital',evolucao:'Evolução'}[tela]+', ')+'Hub BNB';desenha();const mn=$(tela==='inicio'?'casa':tela);foca(mn.querySelector('h1'));chega(mn);antes=0;
+  soltaIndice();Tinta.sai();nAula=0;scrollTo(0,0);if(tela==='treino'){calc();sorteia()}document.title=(tela==='inicio'?'':{revisar:'Revisar',edital:'Edital',evolucao:'Evolução',treino:'Treino misturado'}[tela]+', ')+'Hub BNB';desenha();const mn=$(tela==='inicio'?'casa':tela);foca(mn.querySelector('h1'));chega(mn);antes=0;
 }
 addEventListener('hashchange',rota);rota();abriu=true;sinc();liga();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
