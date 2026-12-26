@@ -1,0 +1,63 @@
+/* Regras do sistema. Sem tela e sem banco: dá para testar sozinho. */
+const Estado=(()=>{
+const INT=[2,7,30,60],FRACA=7,MIN_Q=5,MIN_PCT=.7;
+const dataLocal=(d=new Date())=>{try{return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(d)}catch(e){return new Date(d-3*36e5).toISOString().slice(0,10)}};
+const dias=s=>{const [a,m,d]=s.split('-').map(Number);return Math.round(Date.UTC(a,m-1,d)/864e5)};
+const soma=(s,n)=>new Date((dias(s)+n)*864e5).toISOString().slice(0,10);
+const valida=s=>/^\d{4}-\d\d-\d\d$/.test(s)&&!isNaN(dias(s))&&soma(s,0)===s;
+const novo=()=>({regs:{},qz:{}});
+const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+/* Junta duas versões do mesmo assunto sem perder registro: une tudo, e o apagado vence. */
+function junta(a,b){
+  a=a||novo();b=b||novo();const r=novo();
+  for(const o of [a.regs,b.regs])for(const k in o||{}){const v=o[k],w=r.regs[k];if(!w||(v&&v.x))r.regs[k]=v}
+  for(const o of [a.qz,b.qz])for(const k in o||{}){const v=o[k],w=r.qz[k];if(!w||v.t>w.t||(v.t===w.t&&!v.c))r.qz[k]=v}
+  return r;
+}
+const canon=v=>v&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>k+':'+canon(v[k])).join()+'}':JSON.stringify(v);
+const igual=(a,b)=>canon(a)===canon(b);
+const regs=d=>Object.entries((d&&d.regs)||{}).filter(([,r])=>r&&!r.x&&valida(r.d)).map(([k,r])=>({id:k,...r})).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.id<b.id?-1:1);
+const num=v=>Number.isInteger(v)&&v>0?v:0;
+function resumo(d,hoje=dataLocal()){
+  const R=regs(d);let f=0,a=0;for(const r of R){const F=num(r.f);f+=F;a+=Math.min(num(r.a),F)}
+  const s={est:R.some(r=>r.t==='e'),f,a,pct:f?a/f:null,ultimo:null,nivel:0,revs:R.filter(r=>r.t==='r').length,proxima:null,pronta:false,regs:R};
+  const est=R.filter(r=>r.t!=='q');if(est.length)s.ultimo=est[est.length-1].d;
+  if(!s.est)return s;
+  let ie=-1;R.forEach((r,i)=>{if(r.t==='e')ie=i});
+  if(ie<0)return s;
+  const base=R[ie];let ult=base.d;s.proxima=soma(ult,INT[0]);
+  // Agrupa por dia: duas revisões no mesmo dia valem por uma, com as questões somadas.
+  const pd=new Map();
+  for(const r of R){if(r.t==='e'||r.d<base.d)continue;const p=pd.get(r.d)||{r:0,f:0,a:0};if(r.t==='r')p.r=1;p.f+=num(r.f);p.a+=Math.min(num(r.a),num(r.f));pd.set(r.d,p)}
+  for(const [dia,p] of pd){
+    const mal=p.f>=MIN_Q&&p.a/p.f<MIN_PCT;
+    if(p.r){
+      if(mal)s.nivel=Math.min(s.nivel,1);else if(dia>=s.proxima)s.nivel=Math.min(s.nivel+1,3);
+      s.proxima=soma(dia,INT[s.nivel]);
+    }else if(mal){const c=soma(dia,FRACA);if(c<s.proxima)s.proxima=c}
+    s.fraca=mal;
+  }
+  s.pronta=s.proxima<=hoje;return s;
+}
+/* Desempenho recente: últimas 20 questões registradas */
+function recente(d){let f=0,a=0;for(const r of regs(d).reverse()){const F=num(r.f);if(!F)continue;f+=F;a+=Math.min(num(r.a),F);if(f>=20)break}return f>=MIN_Q?a/f:null}
+/* Confere o que a pessoa digitou. Devolve {erro} ou {f,a,d}. */
+function confere(f,a,d,hoje=dataLocal(),obrig=true){
+  f=String(f).trim();a=String(a).trim();
+  if(!valida(d))return{erro:'Escolha uma data.'};
+  if(d>hoje)return{erro:'Essa data ainda não chegou.'};
+  if(f===''&&a==='')return obrig?{erro:'Preencha quantas você fez e quantas acertou.'}:{d};
+  if(!/^\d{1,4}$/.test(f)||!/^\d{1,4}$/.test(a))return{erro:'Preencha os dois campos com números inteiros.'};
+  f=+f;a=+a;if(f<1)return{erro:'O número de questões feitas precisa ser maior que zero.'};
+  if(a>f)return{erro:'Você não pode acertar mais do que fez.'};
+  return{f,a,d};
+}
+/* Arredonda para baixo: 99,6% não vira 100%. Com menos de 10 questões, mostra a conta. */
+const pct=(a,f)=>!f?'':Math.min(100,Math.floor(100*a/f))+'%';
+const nota=(a,f)=>!f?'':f<10?a+' de '+f:pct(a,f);
+/* Só o que é diferente do que já está na conta */
+function difere(v,rem){const o={};rem=rem||novo();for(const g of ['regs','qz'])for(const k in v[g])if(!igual(v[g][k],(rem[g]||{})[k]||null))(o[g]=o[g]||{})[k]=v[g][k];return o}
+const dataBR=s=>s?s.split('-').reverse().join('/'):'';
+return{dataLocal,soma,dias,novo,id,junta,igual,regs,resumo,recente,confere,pct,nota,difere,dataBR,INT,MIN_Q,MIN_PCT};
+})();
+if(typeof module!=='undefined')module.exports=Estado;

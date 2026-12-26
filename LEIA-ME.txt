@@ -1,0 +1,22 @@
+CURSO BNB: como usar fora do Claude
+
+NO COMPUTADOR, SEM COLOCAR NO AR
+Abra o arquivo index.html com dois cliques.
+
+COLOCAR NO AR PELO GITHUB PAGES
+1. Crie um repositório público no GitHub (por exemplo, curso-bnb).
+2. Envie todos os arquivos desta pasta, inclusive a pasta "fontes". O index.html precisa ficar na raiz.
+3. No repositório: Settings > Pages > Source: Deploy from a branch > main > / (root) > Save.
+4. O endereço aparece nessa mesma página: https://SEU-USUARIO.github.io/curso-bnb/
+
+INSTALAR
+Android (Chrome): menu > Adicionar à tela inicial > Instalar.
+iPhone (Safari): Compartilhar > Adicionar à Tela de Início.
+Computador (Chrome ou Edge): ícone de instalar na barra de endereço.
+Depois da primeira abertura com internet, funciona sem ela.
+
+SINCRONIZAR CELULAR E COMPUTADOR
+Em cada aparelho: aba Evolução > Sincronizar celular e computador, e siga os passos.
+O progresso fica em um gist secreto da sua conta do GitHub. A chave fica só no seu navegador:
+nunca coloque a chave nos arquivos do repositório.
+Para cancelar o acesso: github.com/settings/tokens > Delete.
