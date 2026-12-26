@@ -463,7 +463,6 @@ async function abre(n,md){
     aula.classList.add('so-rev');const cx=aula.querySelector('.quiz');aula.querySelector('.txt').prepend(cx);
     const er=er0.map(x=>ids.indexOf(x)).filter(i=>i>=0).sort((a,b)=>a-b);if(er.length<er0.length)muda(n,d=>{for(const k of er0)if(!ids.includes(k))d.qz[k]={c:1,t:Date.now()}});
     if(md==='refazer')qs.forEach((q,i)=>q.classList.toggle('dp',!er.includes(i)));
-    er.slice().reverse().forEach(i=>{const p=document.createElement('p');p.className='marca-e';p.textContent='Você errou esta antes';qs[i].before(p);cx.prepend(p,qs[i])});
     const aj=document.createElement('p');aj.className='ajr';aj.innerHTML='<button class="bt2">Ver o resumo e as pegadinhas</button>';aj.firstChild.onclick=()=>{aula.classList.add('ver');aj.remove()};cx.after(aj);
   }else{
     indice(n);
