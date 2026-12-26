@@ -75,7 +75,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&chave&&pen
 setInterval(()=>{if(chave&&!document.hidden&&conta!=='chave')sincroniza()},60000);
 const painel=()=>chave&&conta!=='chave'
   ?`<h2>Sincronização</h2><p style="max-width:66ch">Ligada. O que você marca aqui aparece nos outros aparelhos que tiverem a mesma conta do GitHub ligada.</p><div class="bts"><button class="bt2" data-a="agora">Sincronizar agora</button><button class="sut" data-a="desliga">Desligar neste aparelho</button></div>`
-  :`<h2>Sincronizar celular e computador</h2>${erroS?`<p class="er" role="alert">${esc(erroS)}</p>`:''}<p style="max-width:66ch">Usa a sua conta do GitHub. Faça isto uma vez em cada aparelho:</p><ol style="max-width:62ch;padding-left:24px"><li><a href="https://github.com/settings/tokens/new?scopes=gist&description=Curso%20BNB" target="_blank" rel="noopener">Abra a página de chaves do GitHub</a>. Só a opção “gist” deve estar marcada. Em “Expiration”, escolha “No expiration”.</li><li>Toque em “Generate token” e copie a chave.</li><li>Cole aqui embaixo.</li></ol><label style="display:block;max-width:440px;font-weight:600">Chave do GitHub<input id="chv" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;min-height:50px;font:inherit;padding:0 12px;border:2px solid var(--ln);border-radius:4px;background:var(--bg);color:var(--ink);margin:4px 0 14px"></label><div class="bts"><button class="bt1" data-a="liga">Ligar sincronização</button>${chave?'<button class="sut" data-a="desliga">Desligar neste aparelho</button>':''}</div><p style="max-width:66ch;margin-top:14px"><small>A chave fica guardada só neste navegador e dá acesso apenas aos seus gists, que são notas do GitHub. Não a envie para ninguém.</small></p>`;
+  :`<h2>Sincronizar celular e computador</h2>${erroS?`<p class="er" role="alert">${esc(erroS)}</p>`:''}<p style="max-width:66ch">Usa a sua conta do GitHub. Faça isto uma vez em cada aparelho:</p><ol style="max-width:62ch;padding-left:24px"><li><a href="https://github.com/settings/tokens/new?scopes=gist&description=Curso%20BNB" target="_blank" rel="noopener">Abra a página de chaves do GitHub</a>. Só a opção “gist” deve estar marcada. Em “Expiration”, escolha “No expiration”.</li><li>Toque em “Generate token” e copie a chave.</li><li>Cole aqui embaixo.</li></ol><label style="display:block;max-width:440px;font-weight:600">Chave do GitHub<input id="chv" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;min-height:50px;font:inherit;padding:0 12px;border:2px solid var(--mut);border-radius:4px;background:var(--bg);color:var(--ink);margin:4px 0 14px"></label><div class="bts"><button class="bt1" data-a="liga">Ligar sincronização</button>${chave?'<button class="sut" data-a="desliga">Desligar neste aparelho</button>':''}</div><p style="max-width:66ch;margin-top:14px"><small>A chave fica guardada só neste navegador e dá acesso apenas aos seus gists, que são notas do GitHub. Não a envie para ninguém.</small></p>`;
 const tudo=()=>agenda(100);
 async function liga(){lido=true;conta=chave?'abrindo':'so-aqui';sinc();desenha();if(chave)sincroniza()}
 /* marcações feitas na primeira versão do curso */
@@ -95,8 +95,20 @@ function marca(n){
 }
 let tAv;function avisa(t,desf){
   const a=$('aviso');clearTimeout(tAv);a.textContent='';const s=document.createElement('span');s.textContent=t;a.append(s);
-  if(desf){const b=document.createElement('button');b.textContent='Desfazer';b.onclick=()=>{a.hidden=true;desf()};a.append(b)}
+  if(desf){const b=document.createElement('button');b.textContent='Desfazer';const at=document.activeElement.dataset||{};b.onclick=()=>{a.hidden=true;desf();refoca(`main:not([hidden]) [data-a="${at.a}"][data-n="${at.n}"]`,at.n)};a.append(b)}
   a.hidden=false;tAv=setTimeout(()=>{a.hidden=true},9000);
+}
+/* baixa sem sair da aula; no iPhone abre o compartilhar, porque o app instalado não tem botão de voltar no PDF */
+async function pdf(e,b,n){
+  if(location.protocol==='file:')return;e.preventDefault();if(b.dataset.on)return;b.dataset.on=1;b.textContent='Baixando…';
+  const nome='Aula '+n+' - '+AULAS[n-1].t.replace(/[^\p{L}\d ]+/gu,' ').replace(/ +/g,' ').trim()+'.pdf';
+  try{
+    const r=await fetch(b.getAttribute('href'));if(!r.ok)throw 0;const d=new Blob([await r.arrayBuffer()],{type:'application/pdf'}),f=new File([d],nome,{type:'application/pdf'});
+    let foi=false;
+    if((/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)&&navigator.canShare&&navigator.canShare({files:[f]}))try{await navigator.share({files:[f]});foi=true}catch(x){foi=x.name==='AbortError'}
+    if(!foi){const u=URL.createObjectURL(d),l=document.createElement('a');l.href=u;l.download=nome;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);avisa('PDF salvo nos seus downloads.')}
+  }catch(x){avisa('Não consegui baixar o PDF. Ele precisa de internet.')}
+  delete b.dataset.on;b.textContent='Baixar em PDF';
 }
 const apaga=(n,ids)=>muda(n,d=>{for(const i of ids)if(d.regs[i])d.regs[i]={...d.regs[i],x:1}});
 /* apagado sempre vence entre aparelhos; por isso desfazer cria uma cópia nova */
@@ -120,8 +132,10 @@ document.addEventListener('click',e=>{
   if(b.dataset.a==='marca')marca(n);
   else if(b.dataset.a==='q'||b.dataset.a==='r')pede(n,b.dataset.a);
   else if(b.dataset.a==='apaga'){const i=[b.dataset.i];apaga(n,i);avisa('Registro apagado.',()=>volta(n,i))}
+  else if(b.dataset.a==='todas'){$('filt').firstChild.click();$('busca').focus()}
   else if(b.dataset.a==='mais'){vermais=true;desenha()}
   else if(b.dataset.a==='csv')baixa();else if(b.dataset.a==='liga')liga2();else if(b.dataset.a==='desliga')desliga();else if(b.dataset.a==='agora')sincroniza().then(()=>avisa(conta==='ok'?'Sincronizado.':'Não consegui agora. Seu progresso está guardado aqui.'));else if(b.dataset.a==='leva')leva();else if(b.dataset.a==='traz')traz();
+  else if(b.dataset.a==='pdf')pdf(e,b,n);
   else if(b.dataset.a==='tec'){const t=AULAS[n-1].c;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>avisa('Copiado.'),()=>avisa(t))}
 });
 
@@ -132,19 +146,30 @@ const caixa=(n,r)=>`<button class="cx" role="checkbox" aria-checked="${r.est}" d
 function prontas(){return AULAS.filter(a=>R[a.n-1].pronta).map(a=>{const p=E.recente(doc(a.n));return{a,b:p!==null&&p<E.MIN_PCT?0:1,q:R[a.n-1].proxima}}).sort((x,y)=>x.b-y.b||(x.b&&x.q!==y.q?(x.q<y.q?-1:1):x.a.n-y.a.n)).map(x=>x.a)}
 const erradas=n=>Object.entries(doc(n).qz||{}).filter(([,v])=>v&&!v.c).map(([k])=>k);
 const html=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h}};
+/* cada aula é uma palavra da folha; estudada fica grifada */
+const folha=(v,vez)=>`<div class="tx" aria-hidden="true">${v.map(a=>`<i style="--w:${16+Math.min(60,a.t.length)}"${R[a.n-1].est?' class="gr"':a.n===vez?' class="vez"':''} title="${esc(a.t)}"></i>`).join('')}</div>`;
+const daVez=()=>{const u=AULAS[(IDX[ls('curso-ultima')]||0)-1],cont=!!u&&!R[u.n-1].est;return{cont,a:cont?u:AULAS.find(a=>!R[a.n-1].est)}};
+let vistas=null;
 function tInicio(){
-  const falta=AULAS.filter(a=>!R[a.n-1].est),u=AULAS[(IDX[ls('curso-ultima')]||0)-1],cont=u&&!R[u.n-1].est,a=cont?u:falta[0],pr=prontas();
-  html($('cartoes'),(a?`<a class="prox" href="#aula-${a.n}">${cont?'Continue de onde parou':falta.length<TOT?'Próxima aula':'Comece por aqui'}<b>${esc(a.t)}</b><i>Abrir a aula</i></a>`:`<a class="prox" href="#revisar">A fila acabou<b>Todas as aulas estudadas</b><i>Ir para Revisar</i></a>`)+(pr.length?`<a class="rever" href="#revisar-${pr[0].n}">Boa para rever<b>${esc(pr[0].t)}</b></a>`:''));
+  const {a,cont}=daVez(),pr=prontas(),e=R.filter(r=>r.est).length;
+  const novas=new Set(vistas?AULAS.filter(x=>R[x.n-1].est&&!vistas.has(x.n)).map(x=>x.n):[]);vistas=new Set(AULAS.filter(x=>R[x.n-1].est).map(x=>x.n));
+  html($('cartoes'),(a?`<a class="prox" href="#aula-${a.n}"><b>${esc(a.t)}</b><span>${esc(a.m)}, aula ${a.n} da fila</span><i>${cont?'Continuar de onde parei':e?'Abrir a próxima aula':'Começar por esta aula'}</i></a>`:`<a class="prox" href="#revisar"><b>Todas as aulas estudadas</b><span>A fila acabou. Agora é só manter fresco.</span><i>Ir para Revisar</i></a>`)+(pr.length?`<a class="rever" href="#revisar-${pr[0].n}"><span>Boa para rever: <b>${esc(pr[0].t)}</b></span></a>`:''));
+  html($('folha'),folha(AULAS,a&&a.n)+`<p>${e?`O curso inteiro numa folha. O que está grifado você já estudou: ${plural(e,'aula','aulas')} de ${TOT}.`:`O curso inteiro numa folha: ${TOT} aulas. Cada uma que você estudar fica grifada aqui.`}</p>`);
   const t=semAc($('busca').value.trim());
-  html($('lista'),['Alta','Média','Baixa'].map(p=>{const v=AULAS.filter(a=>a.p===p&&(!mat||a.m===mat)&&(!t||semAc(a.t+' '+a.m+' '+a.k).includes(t)));
-    return v.length?`<h2>Importância ${p.toLowerCase()}</h2><ol>`+v.map(a=>`<li class="lin">${caixa(a.n,R[a.n-1])}<a class="it" href="#aula-${a.n}"><span>${a.n}</span><span><b>${esc(a.t)}</b><small>${esc(a.m)}</small></span></a></li>`).join('')+'</ol>':''}).join('')||'<p>Nenhum assunto com esse nome. Tente uma palavra mais curta.</p>');
+  html($('lista'),['Alta','Média','Baixa'].map(p=>{const v=AULAS.filter(a=>a.p===p&&(!mat||a.m===mat)&&(!t||t.split(/\s+/).every(x=>semAc(a.t+' '+a.m+' '+a.k).includes(x))));
+    return v.length?`<h3 class="imp">Importância ${p.toLowerCase()}<span>${v.filter(x=>R[x.n-1].est).length} de ${v.length}</span></h3><ol class="i${semAc(p)}">`+v.map(x=>{const est=R[x.n-1].est,vez=a&&x.n===a.n;return `<li class="lin${est?' gr':vez?' vez':''}${novas.has(x.n)?' nova':''}"><a class="it" href="#aula-${x.n}"><span>${x.n}</span><span><b>${esc(x.t)}</b><small>${vez?`<em>${cont?'Você parou aqui':'É a próxima'}</em> `:''}${esc(x.m)}</small></span></a>${caixa(x.n,R[x.n-1])}</li>`}).join('')+'</ol>':''}).join('')||(mat?`<p class="nada">Nada em ${esc(mat)} com essa busca.</p><button class="bt2" data-a="todas">Buscar em todas as matérias</button>`:'<p class="nada">Nenhum assunto com esse nome. Tente uma palavra mais curta.</p>'));
+}
+const CADERNO='<svg viewBox="34 8 286 206" aria-hidden="true"><path class="pg" d="M36 14h196a6 6 0 0 1 6 6v186H42a6 6 0 0 1-6-6z"/><path class="mg" d="M66 14v192"/><path class="mk" d="M82 47h104v18H82zM82 75h62v18H82zM82 131h84v18H82z"/><path class="ls" d="M86 56h96M86 84h54M86 140h76"/><path class="lt" d="M196 56h24M154 84h62M86 112h118M176 140h36M86 168h92"/><g transform="translate(196 196) rotate(-38)"><path class="cp" d="M0-15h62v30H0a5 5 0 0 1-5-5v-20a5 5 0 0 1 5-5z"/><path class="cr" d="M62-13h54a4 4 0 0 1 4 4V9a4 4 0 0 1-4 4H62z"/><path class="cl" d="M6-8h40"/></g></svg>';
+function vazio(){
+  const {a}=daVez(),e=R.some(r=>r.est);
+  return `<div class="vazio">${CADERNO}<div><h2>${e?'Nada para rever agora':'Ainda não tem nada aqui'}</h2><p>${e?'Está tudo fresco. As aulas que você estudou aparecem aqui quando for uma boa hora de rever.':'Quando você marcar uma aula como estudada, ela aparece aqui alguns dias depois para você rever.'}</p>${a?`<p class="sg">Se quiser, siga com <b>${esc(a.t)}</b>.</p><a class="bt1" href="#aula-${a.n}">Abrir a aula</a>`:`<a class="bt1" href="#inicio">Ver todas as aulas</a>`}</div></div>`;
 }
 function tRevisar(){
   const pr=prontas(),v=vermais?pr:pr.slice(0,3),er=AULAS.map(a=>[a,erradas(a.n)]).filter(x=>x[1].length);
-  html($('revisar'),`<h1>Revisar</h1><p>O que você já estudou volta sozinho para cá. Pode deixar para outro dia; nada se perde.</p>`+
-   (v.length?v.map(a=>{const r=R[a.n-1];return `<div class="rv"><div><b>${esc(a.t)}</b><small>${esc(a.m)}${r.f?` · ${E.nota(r.a,r.f)} no TEC`:''}</small></div><div class="bts"><a class="bt1" href="#revisar-${a.n}">Abrir revisão</a><button class="bt2" data-a="r" data-n="${a.n}">Já revisei</button></div></div>`}).join('')+(pr.length>v.length?`<button class="sut" data-a="mais">Ver outros</button>`:'')
-    :`<p><b>Nada para rever agora.</b> Se quiser, siga para a <a href="#inicio">próxima aula</a>.</p>`)+
-   (er.length?`<h2>Questões do curso que você errou</h2><p>Acertou, ela sai daqui.</p>`+er.map(([a,q])=>`<div class="rv"><div><b>${esc(a.t)}</b><small>${plural(q.length,'questão','questões')}</small></div><div class="bts"><a class="bt2" href="#refazer-${a.n}">Refazer</a></div></div>`).join(''):''));
+  html($('revisar'),`<h1>Revisar</h1>${v.length||er.length?'<p>O que você já estudou volta sozinho para cá. Pode deixar para outro dia; nada se perde.</p>':''}`+
+   (v.length?v.map(a=>{const r=R[a.n-1];return `<div class="rv"><div><b>${esc(a.t)}</b><small>${esc(a.m)}${r.f?`. No TEC, você acertou ${E.nota(r.a,r.f)}`:''}</small></div><div class="bts"><a class="bt1" href="#revisar-${a.n}" aria-label="Abrir revisão: ${esc(a.t)}">Abrir revisão</a><button class="bt2" data-a="r" data-n="${a.n}" aria-label="Já revisei: ${esc(a.t)}">Já revisei</button></div></div>`}).join('')+(pr.length>v.length?`<button class="sut" data-a="mais">Ver outros</button>`:'')
+    :vazio())+
+   (er.length?`<section class="erros"><h2>Questões do curso que você errou</h2><p>Quando você acerta, a questão sai daqui.</p>`+er.map(([a,q])=>`<div class="rv"><div><b>${esc(a.t)}</b><small>${plural(q.length,'questão','questões')}</small></div><div class="bts"><a class="bt2" href="#refazer-${a.n}" aria-label="Refazer: ${esc(a.t)}">Refazer</a></div></div>`).join('')+'</section>':''));
 }
 const NT={e:'Estudei',r:'Revisei',q:'Questões'};
 function tEdital(){
@@ -152,17 +177,17 @@ function tEdital(){
   const o=(k)=>`data-k="${k}"${ab.has(k)?' open':''}`;
   html($('edital'),`<h1>Edital</h1><p>Edital de 2022 do BNB, ajustado para a FGV. Anote aqui as questões que fizer no TEC.</p>`+ORD.map(m=>{
     const v=AULAS.filter(a=>a.m===m),e=v.filter(a=>R[a.n-1].est).length,f=v.reduce((s,a)=>s+R[a.n-1].f,0),c=v.reduce((s,a)=>s+R[a.n-1].a,0);
-    return `<details class="mat" ${o('m'+ORD.indexOf(m))}><summary>${esc(m)}<span>${e} de ${v.length}${f?' · '+E.nota(c,f)+' no TEC':''}</span></summary>`+v.map(a=>{const r=R[a.n-1];
-      return `<div class="mt">${caixa(a.n,r)}<div><a class="n" href="#aula-${a.n}">${esc(a.t)}</a><small>Importância ${a.p.toLowerCase()} · ${a.n}º da fila</small>${r.f?`<div class="nums"><span>Fiz ${r.f}</span><span>Acertei ${r.a}</span><span>Errei ${r.f-r.a}</span>${r.f>9?`<b>${E.pct(r.a,r.f)}</b>`:''}</div>`:''}<button class="sut" data-a="q" data-n="${a.n}">Anotar questões</button>
-      <details ${o('d'+a.n)}><summary>Texto do edital, filtro do TEC e histórico</summary><p>${a.e?'<b>Edital de 2022:</b> '+esc(a.e):'Não estava no edital de 2022. Entrou porque a FGV costuma cobrar.'}</p><p><b>No TEC:</b> ${esc(a.c)} <button class="sut" data-a="tec" data-n="${a.n}">Copiar</button></p>${r.regs.length?`<ul class="hist">${r.regs.slice().reverse().map(x=>`<li><span>${E.dataBR(x.d)} · ${NT[x.t]||''}${x.f?` · ${x.a} de ${x.f}`:''}</span><button class="sut" data-a="apaga" data-n="${a.n}" data-i="${esc(x.id)}" aria-label="Apagar registro de ${E.dataBR(x.d)}">Apagar</button></li>`).join('')}</ul>`:''}${r.proxima&&!r.pronta?`<p>Volta para Revisar em ${E.dataBR(r.proxima)}.</p>`:''}</details></div></div>`}).join('')+'</details>'}).join(''));
+    return `<details class="mat" ${o('m'+ORD.indexOf(m))}><summary><b${e===v.length?' class="gr"':''}>${esc(m)}</b><small>${esc(v.slice(0,4).map(a=>a.t).join(', '))}</small><span>${e} de ${v.length}${f?`<br>${E.nota(c,f)} no TEC`:''}</span></summary>`+v.map(a=>{const r=R[a.n-1];
+      return `<div class="mt${r.est?' gr':''}">${caixa(a.n,r)}<div><a class="n" href="#aula-${a.n}"><span>${esc(a.t)}</span></a><small>Importância ${a.p.toLowerCase()}, aula ${a.n} da fila</small>${r.f?`<div class="nums"><span>Fiz ${r.f}</span><span>Acertei ${r.a}</span><span>Errei ${r.f-r.a}</span>${r.f>9?`<b>${E.pct(r.a,r.f)}</b>`:''}</div>`:''}<button class="sut" data-a="q" data-n="${a.n}" aria-label="Anotar questões: ${esc(a.t)}">Anotar questões</button>
+      <details ${o('d'+a.n)}><summary>Texto do edital, filtro do TEC e histórico</summary><p>${a.e?'<b>Edital de 2022:</b> '+esc(a.e):'Não estava no edital de 2022. Entrou porque a FGV costuma cobrar.'}</p><p><b>No TEC:</b> ${esc(a.c)} <button class="sut" data-a="tec" data-n="${a.n}">Copiar</button></p>${r.regs.length?`<ul class="hist">${r.regs.slice().reverse().map(x=>`<li><span>${E.dataBR(x.d)}: ${(NT[x.t]||'').toLowerCase()}${x.f?`, acertei ${x.a} de ${x.f}`:''}</span><button class="sut" data-a="apaga" data-n="${a.n}" data-i="${esc(x.id)}" aria-label="Apagar registro de ${E.dataBR(x.d)}">Apagar</button></li>`).join('')}</ul>`:''}${r.proxima&&!r.pronta?`<p>Volta para Revisar em ${E.dataBR(r.proxima)}.</p>`:''}</details></div></div>`}).join('')+'</details>'}).join(''));
 }
-const barra=(r,p,t)=>`<div class="br" data-r="${r}"><i><u style="width:${p}%"></u></i><span>${t}</span></div>`;
 function tEvolucao(){
   if(false){html($('evolucao'),`<h1>Evolução</h1><p>${conta==='abrindo'?'Abrindo seus dados…':'Ainda não consegui abrir seus dados. Nada foi perdido; tente de novo quando a internet voltar.'}</p>`);return}
   const e=R.filter(r=>r.est).length,f=R.reduce((s,r)=>s+r.f,0),c=R.reduce((s,r)=>s+r.a,0);
-  html($('evolucao'),`<h1>Evolução</h1><div class="tres"><div><b>${E.pct(e,TOT)||'0%'}</b><span>do edital: ${plural(e,'assunto estudado','assuntos estudados')} de ${TOT}</span></div><div><b>${f?E.nota(c,f):'–'}</b><span>de acerto no TEC${f?'':' (aparece quando você anotar questões)'}</span></div><div><b>${f.toLocaleString('pt-BR')}</b><span>${f===1?'questão feita':'questões feitas'} no TEC</span></div></div>
-  <div class="ev t"><span>Matéria</span><span>Estudado</span><span>Acerto no TEC</span></div>`+ORD.map(m=>{const v=AULAS.filter(a=>a.m===m),n=v.filter(a=>R[a.n-1].est).length,F=v.reduce((s,a)=>s+R[a.n-1].f,0),C=v.reduce((s,a)=>s+R[a.n-1].a,0);
-   return `<div class="ev"><b>${esc(m)}</b>${barra('Estudado',100*n/v.length,n+' de '+v.length)}${F?barra('Acerto no TEC',100*C/F,F<10?E.nota(C,F):E.pct(C,F)+' em '+F):'<span class="br" data-r="Acerto no TEC">Sem questões ainda</span>'}</div>`}).join('')+`<p style="margin-top:26px"><button class="sut" data-a="csv">Baixar uma cópia para abrir no Excel</button></p>${painel()}<h2>Cópia de segurança</h2><p style="max-width:66ch">Guarda seu progresso em um arquivo. Ao abrir uma cópia, ela soma com o que já existe, sem apagar nada.</p><div class="bts"><button class="bt1" data-a="leva">Salvar cópia do progresso</button><button class="bt2" data-a="traz">Abrir uma cópia</button></div>`);
+  const vez=daVez().a;
+  html($('evolucao'),`<h1>Evolução</h1><div class="frase"><p>${e?`Você já estudou <mark>${plural(e,'aula','aulas')}</mark> de ${TOT}${E.pct(e,TOT)==='0%'?'':`, ${E.pct(e,TOT)} do edital`}.`:`O curso tem ${TOT} aulas. Cada uma que você estudar fica grifada aqui.`}</p><p>${f?`No TEC, fez ${plural(f,'questão','questões').replace(f,f.toLocaleString('pt-BR'))} e acertou ${c.toLocaleString('pt-BR')}${f>9?` (${E.pct(c,f)})`:''}.`:'Quando você anotar questões do TEC, seus acertos aparecem aqui.'}</p></div>
+  <div class="evs">`+ORD.map(m=>{const v=AULAS.filter(a=>a.m===m),n=v.filter(a=>R[a.n-1].est).length,F=v.reduce((s,a)=>s+R[a.n-1].f,0),C=v.reduce((s,a)=>s+R[a.n-1].a,0);
+   return `<section class="ev"><h2>${esc(m)}</h2><span>${n} de ${v.length}</span>${folha(v,vez&&vez.n)}${F?`<div class="br"><span>${F<10?`No TEC, acertou ${C} de ${F}`:`No TEC, acertou ${E.pct(C,F)} em ${F.toLocaleString('pt-BR')} questões`}</span><i><u style="width:${100*C/F}%"></u></i></div>`:''}</section>`}).join('')+'</div>'+`<p style="margin-top:26px"><button class="sut" data-a="csv">Baixar uma cópia para abrir no Excel</button></p>${painel()}<h2>Cópia de segurança</h2><p style="max-width:66ch">Guarda seu progresso em um arquivo. Ao abrir uma cópia, ela soma com o que já existe, sem apagar nada.</p><div class="bts"><button class="bt1" data-a="leva">Salvar cópia do progresso</button><button class="bt2" data-a="traz">Abrir uma cópia</button></div>`);
 }
 const down={async save({filename,data}){const u=URL.createObjectURL(new Blob([data],{type:'text/csv;charset=utf-8'})),l=document.createElement('a');l.href=u;l.download=filename;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4)}};
 async function leva(){
@@ -186,17 +211,18 @@ async function baixa(){
 }
 const ORD=['Português','Raciocínio Lógico','Lógica de Programação','Arquitetura de Software','Engenharia de Software','Linguagens e Tecnologias','Banco de Dados','Computação em Nuvem','Segurança e LGPD','Governança, SO e Redes'];
 const TELAS={inicio:tInicio,revisar:tRevisar,edital:tEdital,evolucao:tEvolucao,aula:()=>acaoAula()};
+const refoca=(id,n)=>foca(document.querySelector(id)||document.querySelector(`main:not([hidden]) [data-a=q][data-n="${n}"]`)||document.querySelector('main:not([hidden]) h1'));
 function desenha(){
-  const at=document.activeElement,id=at&&at.dataset&&at.dataset.a?`[data-a="${at.dataset.a}"][data-n="${at.dataset.n}"]`:null;
+  const at=document.activeElement,id=at&&at.dataset&&at.dataset.a?`main:not([hidden]) [data-a="${at.dataset.a}"][data-n="${at.dataset.n}"]`:null;
   calc();TELAS[tela]();
-  if(id&&!document.contains(at)){const x=document.querySelector(id);x&&x.focus({preventScroll:true})}
+  if(id&&!document.contains(at))refoca(id,at.dataset.n);
 }
 $('filt').innerHTML=['',...ORD].map(m=>`<button data-m="${esc(m)}" aria-pressed="${m===''}">${m?esc(m):'Todas'}</button>`).join('');
 $('filt').addEventListener('click',e=>{const b=e.target.closest('button');if(b){mat=b.dataset.m;[...$('filt').children].forEach(x=>x.setAttribute('aria-pressed',x===b));tInicio()}});
 $('busca').addEventListener('input',tInicio);
 
 /* ---------- aula ---------- */
-const aula=$('aula');let nAula=0,modo='';
+const aula=$('aula');let nAula=0,modo='',soltaIndice=()=>{};
 function widTV(el){
   const s={P:true,Q:false},L=[['P ∧ Q','e',(p,q)=>p&&q],['P ∨ Q','ou',(p,q)=>p||q],['P ⊻ Q','ou...ou',(p,q)=>p!==q],['P → Q','se...então',(p,q)=>!p||q],['Q → P','se...então, invertido',(p,q)=>!q||p],['P ↔ Q','se e somente se',(p,q)=>p===q]];
   const d=()=>{el.innerHTML=`<div class="bt">${['P','Q'].map(k=>`<button class="sw" data-k="${k}" aria-pressed="${s[k]}">${k}: ${s[k]?'verdadeira':'falsa'}</button>`).join('')}</div><div class="rs">${L.map(([a,b,f])=>`<div><span><b>${a}</b> ${b}</span><b class="${f(s.P,s.Q)?'v':'f'}">${f(s.P,s.Q)?'V':'F'}</b></div>`).join('')}</div>`};
@@ -207,7 +233,7 @@ function quiz(q,iq,n){
   const c=+q.dataset.c,ol=q.querySelector('ol.a'),ex=q.querySelector('.exp'),ops=document.createElement('div');ops.className='ops';
   [...ol.children].forEach((li,i)=>{const b=document.createElement('button');b.className='op';b.innerHTML=`<b>${'ABCDE'[i]}</b><span>${li.innerHTML}</span>`;b.onclick=()=>{
     [...ops.children].forEach((x,j)=>{x.disabled=true;if(j===c)x.classList.add('ok');else if(j===i)x.classList.add('no')});
-    ex.querySelector('.vd')?.remove();const p=document.createElement('p');p.className='vd';p.setAttribute('role','status');p.textContent=i===c?'Certo, letra '+'ABCDE'[c]+'.':'A resposta é a letra '+'ABCDE'[c]+'.';ex.prepend(p);ex.hidden=false;
+    ex.querySelector('.vd')?.remove();const p=document.createElement('p');p.className='vd';p.textContent=i===c?'Certo, letra '+'ABCDE'[c]+'.':'Você marcou '+'ABCDE'[i]+'. A resposta é a letra '+'ABCDE'[c]+'.';ex.prepend(p);ex.hidden=false;foca(p);
     if(!ex.querySelector('.de')){const r=document.createElement('button');r.className='de';r.textContent='Responder de novo';r.onclick=()=>{[...ops.children].forEach(x=>{x.disabled=false;x.classList.remove('ok','no')});ex.hidden=true;ops.children[0].focus()};ex.append(r)}
     const at=doc(n).qz[iq],ok=i===c?1:0;if(!at||at.c!==ok)muda(n,d=>{d.qz[iq]={c:ok,t:Date.now()}});
   };ops.append(b)});
@@ -215,17 +241,42 @@ function quiz(q,iq,n){
 }
 function acaoAula(){
   const el=$('acao');if(!el||!nAula)return;const r=R[nAula-1],n=nAula,nx=AULAS.find(a=>a.n>n&&!R[a.n-1].est);
+  if(modo==='refazer'){html(el,`<p>${erradas(n).length?'As que você acertar saem de Revisar.':'<b>Nenhuma questão errada neste assunto.</b>'}</p><div class="bts"><a class="bt1" href="#revisar">Voltar para Revisar</a></div>`);return}
   html(el,(r.est?`<p><b>Aula estudada.</b>${r.pronta?' Terminou a revisão? Toque em “Já revisei”.':''}</p>`:`<p><b>Terminou?</b> Marque, e o assunto volta em Revisar daqui a alguns dias.</p>`)+`<div class="bts">${r.est?(modo||r.pronta?`<button class="bt1" data-a="r" data-n="${n}">Já revisei</button>`:nx?`<a class="bt1" href="#aula-${nx.n}">Próxima aula</a>`:''):`<button class="bt1" data-a="marca" data-n="${n}">Marcar como estudada</button>`}<button class="bt2" data-a="q" data-n="${n}">Anotar questões do TEC</button><button class="bt2" data-a="tec" data-n="${n}">Copiar filtro do TEC</button>${r.est?`<button class="sut" data-a="marca" data-n="${n}">Desmarcar</button>`:''}</div>${r.f?`<p style="margin:14px 0 0">No TEC, neste assunto: ${r.a} de ${r.f} ${r.f>9?` (${E.pct(r.a,r.f)})`:''}.</p>`:''}`);
+}
+/* índice da aula: três grupos, com a seção atual marcada */
+function indice(n){
+  const nav=aula.querySelector('.nav'),vir=aula.querySelector('.virada'),hs=[...aula.querySelectorAll('.txt h2')],G=[['Do zero',[]],['Na prova',[]],['Treinar e rever',[]]];
+  let g=0;hs.forEach((h,j)=>{
+    h.id='p'+j;h.tabIndex=-1;
+    if(vir&&vir.compareDocumentPosition(h)&4)g=Math.max(g,1);
+    for(let x=h.nextElementSibling;x&&x.tagName!=='H2';x=x.nextElementSibling)if(x.matches('.quiz,.rev'))g=2;
+    const L=G[g][1],cheio=h.textContent.trim(),ja=t=>L.some(x=>x[1]===t);
+    let t=j?h.dataset.n||cheio:'Comece por aqui';if(ja(t)||t===G[g][0])t=ja(cheio)?cheio+', continuação':cheio;
+    L.push([j,t,G[g][0]]);
+  });
+  nav.innerHTML=`<button class="indb" type="button" aria-expanded="false" aria-controls="indl"><span></span><b></b><i></i></button><div class="indl" id="indl">${G.filter(x=>x[1].length).map(([t,L])=>`<p>${t}</p><ul>${L.map(([j,s])=>`<li><a href="#aula-${n}" data-v="p${j}"><span>${esc(s)}</span></a></li>`).join('')}</ul>`).join('')}</div>`;
+  const b=nav.firstChild,l=nav.lastChild,as=[...l.querySelectorAll('a')],info=G.flatMap(x=>x[1]);let at=-1,fila=0;
+  const abreL=v=>{b.setAttribute('aria-expanded',v);nav.classList.toggle('ab',v);if(v)rola()};
+  const rola=()=>{const a=as[at];if(a)l.scrollTop+=a.getBoundingClientRect().top-l.getBoundingClientRect().top-l.clientHeight*.4};
+  const ve=()=>{fila=0;let k=0;const lim=innerHeight*.35;hs.forEach((h,j)=>{if(h.getBoundingClientRect().top<lim)k=j});
+    if(k===at)return;as[at]?.removeAttribute('aria-current');at=k;as[k].setAttribute('aria-current','location');b.children[0].textContent=info[k][2];b.children[1].textContent=info[k][1];rola()};
+  const pede=()=>{fila=fila||requestAnimationFrame(ve)},ac=new AbortController(),o={signal:ac.signal,passive:true};
+  addEventListener('scroll',pede,o);addEventListener('resize',pede,o);
+  b.onclick=()=>abreL(!nav.classList.contains('ab'));
+  document.addEventListener('click',e=>{if(!nav.contains(e.target)||e.target.closest('[data-v]'))abreL(false)},o);
+  nav.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.contains('ab')){abreL(false);b.focus()}});
+  soltaIndice=()=>{ac.abort();cancelAnimationFrame(fila);soltaIndice=()=>{}};ve();
 }
 async function abre(n,md){
   const a=AULAS[n-1];if(!a){location.hash='inicio';return}
-  const rota=location.hash;nAula=n;modo=md;$('acao')?.removeAttribute('id');scrollTo(0,0);aula.className='aula';
+  const rota=location.hash;nAula=n;modo=md;$('acao')?.removeAttribute('id');soltaIndice();scrollTo(0,0);aula.className='aula';
   aula.innerHTML='<div class="g"><p style="padding-top:40px">Abrindo a aula…</p></div>';
   let h;try{h=TEXTO[a.f];if(!h)throw 0}catch(e){if(location.hash===rota)aula.innerHTML=`<div class="g"><p style="padding-top:40px">A aula não carregou.</p><p class="bts"><button class="bt1" id="denovo">Tentar de novo</button><a class="bt2" href="#inicio">Voltar</a></p></div>`,$('denovo').onclick=()=>abre(n,md);return}
   if(location.hash!==rota)return;
   const pr=AULAS[n-2],nx=AULAS[n];
-  aula.innerHTML=`<div class="g cab"><p>${esc(a.m)} · importância ${a.p.toLowerCase()} · ${n} de ${TOT}</p><h1>${esc(a.t)}</h1><p class="res"></p>${md?`<div class="rapido"><a class="bt2" href="#aula-${n}">Ver a aula completa</a></div>`:`<div class="rapido"><a class="bt2" href="#revisar-${n}">Fazer só a revisão</a></div>`}</div>${md?'':'<div class="g nav" role="navigation" aria-label="Partes da aula"></div>'}<div class="g txt">${h}</div><div class="g"><div class="acao" id="acao"></div>${md?'':`<div class="fim">${pr?`<a href="#aula-${pr.n}">Anterior: ${esc(pr.t)}</a>`:'<span></span>'}${nx?`<a href="#aula-${nx.n}">Próxima: ${esc(nx.t)}</a>`:'<span></span>'}</div>`}</div>`;
-  const rs=aula.querySelector('.txt .resumo');if(rs){aula.querySelector('.res').innerHTML=md?(md==='refazer'?'Só as questões que você errou.':'Tente responder antes de reler. O resumo fica no fim.'):rs.innerHTML;rs.remove()}
+  aula.innerHTML=`<div class="cab"><div class="g"><p class="onde"><b>${esc(a.m)}</b><span>Aula ${n}, importância ${a.p.toLowerCase()}</span></p><h1>${esc(a.t)}</h1><p class="res"></p><div class="rapido">${md?`<a class="bt2" href="#aula-${n}">Ver a aula completa</a>`:`<a class="bt2" href="#revisar-${n}">Fazer só a revisão</a><a class="bt2 pdf" data-a="pdf" data-n="${n}" href="pdf/${a.f.replace('html','pdf')}" download>Baixar em PDF</a>`}</div></div></div><div class="g corpo">${md?'':'<nav class="nav" aria-label="Partes da aula"></nav>'}<div class="col"><div class="txt">${h}</div><div class="acao" id="acao"></div>${md?'':`<div class="fim">${pr?`<a href="#aula-${pr.n}"><span>Aula anterior</span>${esc(pr.t)}</a>`:'<span></span>'}${nx?`<a class="prx" href="#aula-${nx.n}"><span>Aula seguinte</span>${esc(nx.t)}</a>`:'<span></span>'}</div>`}</div></div>`;
+  const rs=aula.querySelector('.txt .resumo');if(rs){aula.querySelector('.res').innerHTML=md?(md==='refazer'?(erradas(n).length?'Só as questões que você errou.':'Você já acertou todas.'):'Tente responder antes de reler. O resumo fica no fim.'):rs.innerHTML;rs.remove()}
   aula.querySelector('.txt .tec')?.remove();
   const qs=[...aula.querySelectorAll('.q')],er0=erradas(n);
   const ids=qs.map(qid);qs.forEach((q,i)=>quiz(q,ids[i],n));aula.querySelectorAll('[data-w=tv]').forEach(widTV);
@@ -236,22 +287,34 @@ async function abre(n,md){
     er.slice().reverse().forEach(i=>{const p=document.createElement('p');p.className='marca-e';p.textContent='Você errou esta antes';qs[i].before(p);cx.prepend(p,qs[i])});
     const aj=document.createElement('p');aj.className='ajr';aj.innerHTML='<button class="bt2">Ver o resumo e as pegadinhas</button>';aj.firstChild.onclick=()=>{aula.classList.add('ver');aj.remove()};cx.after(aj);
   }else{
-    aula.querySelector('.nav').innerHTML=[...aula.querySelectorAll('.txt h2')].map((x,j)=>{x.id='p'+j;return `<a href="#aula-${n}" data-v="p${j}">${esc(x.dataset.n||x.textContent)}</a>`}).join('');
+    indice(n);
     ls('curso-ultima',cod(n));
   }
   calc();acaoAula();document.title=a.t;
+  const lugar=md||R[n-1].est?0:lj('curso-lugar',{})[cod(n)],alvo=lugar&&marcos()[lugar];
+  if(alvo){alvo.scrollIntoView();foca(alvo);avisa('Aberta onde você parou.')}else foca(aula.querySelector('h1'));
 }
-aula.addEventListener('click',e=>{const l=e.target.closest('[data-v]');if(l){e.preventDefault();$(l.dataset.v).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}});
+aula.addEventListener('click',e=>{const l=e.target.closest('[data-v]');if(l){e.preventDefault();const h=$(l.dataset.v);h.focus({preventScroll:true});h.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}});
+/* guarda o trecho em que a leitura parou, não o pixel: vale mesmo com a tela girada */
+const marcos=()=>[...aula.querySelectorAll('.txt>*,.q')];
+let tLugar;addEventListener('scroll',()=>{clearTimeout(tLugar);tLugar=setTimeout(()=>{
+  if(tela!=='aula'||modo||!$('acao'))return;const g=lj('curso-lugar',{});let i=0;marcos().forEach((x,j)=>{if(x.offsetHeight&&x.getBoundingClientRect().top<=90)i=j});
+  g[cod(nAula)]=i;ls('curso-lugar',JSON.stringify(g));
+},200)},{passive:true});
+let abriu=false;
+/* leva teclado e leitor de tela junto com a tela nova */
+function foca(el){if(!abriu||!el)return;if(!el.matches('a,button,input,summary'))el.tabIndex=-1;el.focus({preventScroll:true})}
 function rota(){
+  clearTimeout(tLugar);
   if($('dlg').open)$('dlg').close();$('aviso').hidden=true;
   const m=location.hash.match(/^#(aula|revisar|refazer)-(\d+)$/),t=m?'aula':(location.hash.slice(1)||'inicio');
   tela=TELAS[t]?t:'inicio';vermais=false;
   for(const k of ['casa','revisar','edital','evolucao','aula'])$(k).hidden=k!==(tela==='inicio'?'casa':tela);
   const ab=m?(m[1]==='aula'?'inicio':'revisar'):tela;document.querySelectorAll('.abas a').forEach(x=>x.getAttribute('href')==='#'+ab?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current'));
   if(m)return abre(+m[2],m[1]==='aula'?'':m[1]);
-  nAula=0;scrollTo(0,0);document.title='Curso BNB desenvolvimento';desenha();
+  soltaIndice();nAula=0;scrollTo(0,0);document.title=(tela==='inicio'?'':{revisar:'Revisar',edital:'Edital',evolucao:'Evolução'}[tela]+', ')+'Curso BNB desenvolvimento';desenha();foca($(tela==='inicio'?'casa':tela).querySelector('h1'));
 }
-addEventListener('hashchange',rota);rota();sinc();liga();
+addEventListener('hashchange',rota);rota();abriu=true;sinc();liga();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if('serviceWorker' in navigator&&location.protocol!=='file:'){const tinha=!!navigator.serviceWorker.controller,t0=Date.now();navigator.serviceWorker.addEventListener('controllerchange',()=>{if(tinha&&Date.now()-t0<15000&&!$('dlg').open&&!ligando&&!($('chv')&&$('chv').value))location.reload()});navigator.serviceWorker.register('sw.js').catch(()=>{})}
 }
