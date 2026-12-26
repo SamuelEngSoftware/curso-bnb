@@ -23,6 +23,33 @@ const junta=(a,b)=>{const t={...a.t};for(const k in b.t)if(!t[k]||!t[k].x)t[k]=b
 async function le(k){const d=await banco();return new Promise((ok,no)=>{const r=d.transaction('aula').objectStore('aula').get(k);r.onsuccess=()=>ok(r.result||{t:{},e:{}});r.onerror=()=>no(r.error)})}
 async function grava(k,v){const d=await banco();return new Promise((ok,no)=>{const x=d.transaction('aula','readwrite'),o=x.objectStore('aula'),r=o.get(k);r.onsuccess=()=>o.put(r.result?junta(r.result,v):v,k);x.oncomplete=()=>ok();x.onerror=x.onabort=()=>no(x.error)})}
 
+async function todas(){const d=await banco();return new Promise((ok,no)=>{const r=d.transaction('aula').objectStore('aula').getAllKeys();r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+/* para viajar menor: cada ponto vai como diferença do anterior */
+const vai1=p=>p.map((v,i)=>i<3?v:v-p[i-3]),vem1=p=>{const o=p.slice();for(let i=3;i<o.length;i++)o[i]+=o[i-3];return o};
+const empacota=S=>{const t={};for(const k in S.t){const s=S.t[k];if(s.x)t[k]=1;else{const{id,p,...c}=s;t[k]={...c,p:vai1(p)}}}return{t,e:S.e}};
+function abre1(o){
+  const S={t:{},e:{}},num=v=>typeof v==='number'&&isFinite(v);
+  for(const k in o.t||{}){const s=o.t[k];if(s===1)S.t[k]={x:1};else if(s&&(s.k==='c'||s.k==='m')&&GR[s.k][s.w]&&[0,1,2,3].includes(s.c)&&typeof s.b==='string'&&Array.isArray(s.p)&&s.p.length>=3&&s.p.length%3===0&&s.p.every(num))S.t[k]={k:s.k,c:s.c,w:s.w,b:s.b,i:num(s.i)?s.i:0,id:k,p:vem1(s.p)}}
+  for(const k in o.e||{}){const e=o.e[k];if(e&&num(e.h)&&num(e.q))S.e[k]={h:Math.min(Math.max(e.h,0),9600),q:e.q}}
+  return S;
+}
+/* o que a tem e b ainda não tem */
+const sobra=(a,b)=>Object.keys(a.t).some(k=>!b.t[k]||a.t[k].x&&!b.t[k].x)||Object.keys(a.e).some(k=>!b.e[k]||a.e[k].q>b.e[k].q);
+/* junta o que chegou de outro aparelho; responde se este aqui tem algo que falta lá */
+async function recebe(cod,o){
+  const N=abre1(o),L=await le(cod);if(sobra(N,L))await grava(cod,N);
+  const a=A;if(a&&a.cod===cod){
+    await a.pronto;while(A===a&&a.ocupada&&a.ocupada())await new Promise(k=>setTimeout(k,400));
+    if(A===a&&sobra(N,a.S)){
+      const antes=a.S,j=junta(antes,N),esp=JSON.stringify(j.e)!==JSON.stringify(antes.e);a.S=j;
+      if(a.on){if(esp){espacos();pinta()}else for(const k in j.t){if(j.t[k].x)tira(k);else if(!antes.t[k])risca(j.t[k])}}
+      marca();
+    }
+    return sobra(A===a?junta(L,a.S):L,N);
+  }
+  return sobra(L,N);
+}
+
 let A=null; /* aula aberta */
 const cfg={f:'c',c:0,m:0,gc:1,gm:1,dedo:false,...pega('curso-caneta',{})};cfg.f='c';
 const avisa=(...a)=>A&&A.avisa(...a);
@@ -107,7 +134,7 @@ function volta(de,para){
 }
 function salva(ja){
   if(!A||!A.mexeu&&ja)return;const a=A;a.mexeu=true;clearTimeout(a.tp);
-  const vai=()=>{a.mexeu=false;a.pronto.then(()=>grava(a.cod,a.S)).catch(()=>{a.mexeu=true;if(!a.disse){a.disse=true;a.avisa('Não consegui guardar os rabiscos neste aparelho.')}})};
+  const vai=()=>{a.mexeu=false;a.pronto.then(()=>grava(a.cod,a.S)).then(()=>api.mudou(a.cod)).catch(()=>{a.mexeu=true;if(!a.disse){a.disse=true;a.avisa('Não consegui guardar os rabiscos neste aparelho.')}})};
   if(ja)vai();else a.tp=setTimeout(vai,400);
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)salva(true)});addEventListener('pagehide',()=>salva(true));
@@ -177,7 +204,7 @@ function faz(){
 
 /* ---------- caneta na tela ---------- */
 function caneta(a,o){
-  const pg=a.pg,cv=a.cv;let R=null,ult=-1e9,tPerto,naoClica=false,dedos=new Set();
+  const pg=a.pg,cv=a.cv;a.ocupada=()=>!!R||performance.now()-ult<1200;let R=null,ult=-1e9,tPerto,naoClica=false,dedos=new Set();
   const escreve=e=>e.pointerType==='pen'||e.pointerType==='mouse'||cfg.dedo;
   const perto=()=>{ult=performance.now();a.el.classList.add('perto');clearTimeout(tPerto);tPerto=setTimeout(()=>a.el.classList.remove('perto'),500)};
   const clic='a[href],button,summary,.sw,input';
@@ -253,5 +280,6 @@ function caneta(a,o){
   pg.addEventListener('click',e=>{if(!a.on||!e.isTrusted)return;if(naoClica||e.pointerType==='touch'&&performance.now()-ult<450){e.preventDefault();e.stopPropagation()}},{...o,capture:true});
   pg.addEventListener('contextmenu',e=>{if(a.on)e.preventDefault()},o);pg.addEventListener('dragstart',e=>{if(a.on)e.preventDefault()},o);
 }
-return{monta,sai};
+const api={monta,sai,recebe,todas,mudou(){},pacote:async k=>{await(A&&A.cod===k?A.pronto:0);return empacota(await le(k))}};
+return api;
 })();

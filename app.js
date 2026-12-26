@@ -16,7 +16,7 @@ let localOk=true;
 const guarda=()=>{localOk=!!ls('curso-estado',JSON.stringify(S));ls('curso-pend',JSON.stringify([...pend]))};
 const doc=n=>S[cod(n)]||E.novo();
 function sinc(){
-  const t=conta==='ok'?(pend.size?'Sincronizando…':'Sincronizado'):conta==='abrindo'?'Sincronizando…':conta==='chave'?'Salvo só neste aparelho':conta==='longe'?'Sem conexão. Guardado neste aparelho':localOk?'Salvo neste aparelho':'Não consegui salvar aqui';
+  const t=conta==='ok'?(pend.size?'Sincronizando…':Object.keys(pendT).length?(falhaT?'Rabiscos guardados aqui, ainda não enviados':'Sincronizando…'):'Sincronizado'):conta==='abrindo'?'Sincronizando…':conta==='chave'?'Salvo só neste aparelho':conta==='longe'?'Sem conexão. Guardado neste aparelho':localOk?'Salvo neste aparelho':'Não consegui salvar aqui';
   if($('sinc').textContent!==t)$('sinc').textContent=t;
 }
 function muda(n,f){
@@ -64,20 +64,68 @@ async function sincroniza(){
     else{conta='chave';erroS=s===401?'O GitHub não aceitou a chave. Ela pode ter vencido ou sido copiada pela metade.':'A chave não tem permissão para gravar. Crie outra com a opção “gist” marcada.'}
   }finally{ocup=false;sinc();if(tela==='evolucao')desenha();if(dnv){dnv=false;agenda(300)}else if(chave&&pend.size&&conta==='ok')agenda(1200)}
 }
+/* ---- rabiscos: um gist por matéria, um arquivo por aula, separados do progresso ---- */
+const RAB=/^rabiscos-bnb-([A-Z]{2})[0-9]+[.]json$/,arqR=k=>'rabiscos-bnb-'+k+'.json';
+let pendT=lj('curso-tinta-pend',{}),vistoT=lj('curso-tinta-visto',{}),gT=lj('curso-tinta-gist',{}),ocT=false,dnvT=false,relT=null,falhaT=false;
+const poeT=()=>{ls('curso-tinta-pend',JSON.stringify(pendT));ls('curso-tinta-visto',JSON.stringify(vistoT));ls('curso-tinta-gist',JSON.stringify(gT))};
+/* o horário do GitHub vai só até o segundo: mudança muito recente é lida de novo na próxima vez */
+const firme=t=>Date.now()-Date.parse(t)>10000?t:'';
+const agendaT=ms=>{if(!chave)return;clearTimeout(relT);relT=setTimeout(sincT,ms)};
+let primT=0;
+Tinta.mudou=k=>{pendT[k]=(pendT[k]||0)+1;poeT();if(!chave)return;sinc();
+  /* enquanto a pessoa escreve, junta tudo e envia de tempos em tempos */
+  if(!primT||Date.now()-primT>30000)primT=Date.now();agendaT(Math.max(300,Math.min(8000,primT+15000-Date.now())))};
+async function sincT(){
+  if(!chave||conta==='chave')return;if(ocT){dnvT=true;return}ocT=true;clearTimeout(relT);primT=0;const minha=chave;
+  try{
+    if(!ls('curso-tinta-enviado')){for(const k of await Tinta.todas())pendT[k]=(pendT[k]||0)+1;poeT();ls('curso-tinta-enviado','1')}
+    const M={};
+    for(let p=1;p<=10;p++){const l=await gh('/gists?per_page=100&page='+p);for(const g of l){const n=Object.keys(g.files||{}).find(x=>RAB.test(x));if(n)(M[n.match(RAB)[1]]=M[n.match(RAB)[1]]||[]).push(g)}if(l.length<100)break}
+    const pre=k=>k.slice(0,2);
+    /* a lista do GitHub pode demorar a mostrar um arquivo novo; se ele foi mesmo apagado, este aparelho envia tudo de novo */
+    for(const m in gT)if(!(M[m]||[]).some(g=>g.id===gT[m])){try{(M[m]=M[m]||[]).push(await gh('/gists/'+gT[m]))}catch(e){if(e.s!==404)throw e;delete gT[m];for(const k of await Tinta.todas())if(pre(k)===m)pendT[k]=(pendT[k]||0)+1;poeT()}}
+    const grupos=new Set([...Object.keys(M),...Object.keys(pendT).filter(k=>IDX[k]).map(pre)]);
+    for(const m of grupos){
+      const gs=(M[m]||[]).sort((x,y)=>x.created_at<y.created_at?-1:1),meus=()=>Object.keys(pendT).filter(k=>IDX[k]&&pre(k)===m),quebrados=new Set();
+      if(!meus().length&&gs.every(g=>vistoT[g.id]===g.updated_at))continue;
+      for(const g0 of gs){
+        const g=await gh('/gists/'+g0.id);
+        for(const n in g.files){const c=n.match(RAB);if(!c)continue;const k=n.slice(13,-5);if(!IDX[k])continue;const f=g.files[n];
+          let o;try{o=JSON.parse(f.truncated?await(await fetch(f.raw_url,{signal:limite(40000)})).text():f.content);if(!o||o.curso!=='bnb'||!o.t)throw 0}catch(e){if(e&&e.name)if(e.name!=='SyntaxError')throw e;quebrados.add(k);continue}
+          if(chave!==minha)return;
+          if(await Tinta.recebe(k,o)&&g0===gs[0]&&!pendT[k])pendT[k]=1;
+        }
+        vistoT[g0.id]=firme(g.updated_at);poeT();
+      }
+      const env=meus().filter(k=>!quebrados.has(k));if(!env.length)continue;
+      const antes={},files={};for(const k of env){antes[k]=pendT[k];files[arqR(k)]={content:JSON.stringify({curso:'bnb',...await Tinta.pacote(k)})}}
+      if(chave!==minha)return;
+      const g=gs[0]?await gh('/gists/'+gs[0].id,'PATCH',{files}):await gh('/gists','POST',{description:'Rabiscos do Curso BNB (criado pelo aplicativo)',public:false,files});
+      if(chave!==minha)return;
+      vistoT[g.id]=firme(g.updated_at);gT[m]=g.id;for(const k of env)if(pendT[k]===antes[k])delete pendT[k];poeT();
+    }
+    falhaT=false;
+  }catch(e){falhaT=true}
+  finally{ocT=false;sinc();if(dnvT){dnvT=false;agendaT(500)}else if(chave&&!falhaT&&Object.keys(pendT).length)agendaT(8000)}
+}
+const zeraT=()=>{vistoT={};gT={};try{localStorage.removeItem('curso-tinta-enviado')}catch(e){}poeT()};
+addEventListener('online',()=>agendaT(500));
+document.addEventListener('visibilitychange',()=>{if(!chave)return;if(document.hidden){if(Object.keys(pendT).length)setTimeout(sincT,50)}else agendaT(300)});
+setInterval(()=>{if(chave&&!document.hidden)sincT()},60000);
 function liga2(){
   if(ligando)return;
   const c=($('chv')?$('chv').value:'').trim();if(!c){avisa('Cole a chave primeiro.');return}
   ligando=true;const bt=document.querySelector('[data-a=liga]');if(bt)bt.textContent='Ligando…';
-  chave=c;gist='';erroS='';conta='abrindo';sinc();sincroniza().then(()=>{ligando=false;if(bt&&bt.isConnected)bt.textContent='Ligar sincronização';if(conta==='ok'){ls('curso-chave',c);avisa('Pronto, aparelho ligado.');desenha()}else if(conta==='longe'){chave='';clearTimeout(rel);conta='so-aqui';sinc();avisa('Sem conexão agora. Tente de novo com internet.')}else{chave='';clearTimeout(rel);sinc();desenha()}});
+  chave=c;gist='';erroS='';conta='abrindo';sinc();sincroniza().then(()=>{ligando=false;if(bt&&bt.isConnected)bt.textContent='Ligar sincronização';if(conta==='ok'){ls('curso-chave',c);zeraT();sincT();avisa('Pronto, aparelho ligado.');desenha()}else if(conta==='longe'){chave='';clearTimeout(rel);conta='so-aqui';sinc();avisa('Sem conexão agora. Tente de novo com internet.')}else{chave='';clearTimeout(rel);sinc();desenha()}});
 }
-function desliga(){chave='';gist='';erroS='';clearTimeout(rel);try{localStorage.removeItem('curso-chave');localStorage.removeItem('curso-gist')}catch(e){}conta='so-aqui';sinc();desenha();avisa('Desligado. Seu progresso continua neste aparelho.')}
+function desliga(){chave='';gist='';erroS='';clearTimeout(rel);try{localStorage.removeItem('curso-chave');localStorage.removeItem('curso-gist')}catch(e){}clearTimeout(relT);zeraT();conta='so-aqui';sinc();desenha();avisa('Desligado. Seu progresso continua neste aparelho.')}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&chave&&pend.size)sincroniza()});
 setInterval(()=>{if(chave&&!document.hidden&&conta!=='chave')sincroniza()},60000);
 const painel=()=>chave&&conta!=='chave'
-  ?`<h2>Sincronização</h2><p style="max-width:66ch">Ligada. O que você marca aqui aparece nos outros aparelhos que tiverem a mesma conta do GitHub ligada.</p><div class="bts"><button class="bt2" data-a="agora">Sincronizar agora</button><button class="sut" data-a="desliga">Desligar neste aparelho</button></div>`
+  ?`<h2>Sincronização</h2><p style="max-width:66ch">Ligada. O que você marca e rabisca aqui aparece nos outros aparelhos que tiverem a mesma conta do GitHub ligada.</p><div class="bts"><button class="bt2" data-a="agora">Sincronizar agora</button><button class="sut" data-a="desliga">Desligar neste aparelho</button></div>`
   :`<h2>Sincronizar celular e computador</h2>${erroS?`<p class="er" role="alert">${esc(erroS)}</p>`:''}<p style="max-width:66ch">Usa a sua conta do GitHub. Faça isto uma vez em cada aparelho:</p><ol style="max-width:62ch;padding-left:24px"><li><a href="https://github.com/settings/tokens/new?scopes=gist&description=Curso%20BNB" target="_blank" rel="noopener">Abra a página de chaves do GitHub</a>. Só a opção “gist” deve estar marcada. Em “Expiration”, escolha “No expiration”.</li><li>Toque em “Generate token” e copie a chave.</li><li>Cole aqui embaixo.</li></ol><label style="display:block;max-width:440px;font-weight:600">Chave do GitHub<input id="chv" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;min-height:50px;font:inherit;padding:0 12px;border:2px solid var(--mut);border-radius:4px;background:var(--bg);color:var(--ink);margin:4px 0 14px"></label><div class="bts"><button class="bt1" data-a="liga">Ligar sincronização</button>${chave?'<button class="sut" data-a="desliga">Desligar neste aparelho</button>':''}</div><p style="max-width:66ch;margin-top:14px"><small>A chave fica guardada só neste navegador e dá acesso apenas aos seus gists, que são notas do GitHub. Não a envie para ninguém.</small></p>`;
 const tudo=()=>agenda(100);
-async function liga(){lido=true;conta=chave?'abrindo':'so-aqui';sinc();desenha();if(chave)sincroniza()}
+async function liga(){lido=true;conta=chave?'abrindo':'so-aqui';sinc();desenha();if(chave){sincroniza();agendaT(1500)}}
 /* marcações feitas na primeira versão do curso */
 function antigas(){
   if(ls('curso-migrado'))return;const v=lj('curso-feitas',[]);
@@ -134,7 +182,7 @@ document.addEventListener('click',e=>{
   else if(b.dataset.a==='apaga'){const i=[b.dataset.i];apaga(n,i);avisa('Registro apagado.',()=>volta(n,i))}
   else if(b.dataset.a==='todas'){$('filt').firstChild.click();$('busca').focus()}
   else if(b.dataset.a==='mais'){vermais=true;desenha()}
-  else if(b.dataset.a==='csv')baixa();else if(b.dataset.a==='liga')liga2();else if(b.dataset.a==='desliga')desliga();else if(b.dataset.a==='agora')sincroniza().then(()=>avisa(conta==='ok'?'Sincronizado.':'Não consegui agora. Seu progresso está guardado aqui.'));else if(b.dataset.a==='leva')leva();else if(b.dataset.a==='traz')traz();
+  else if(b.dataset.a==='csv')baixa();else if(b.dataset.a==='liga')liga2();else if(b.dataset.a==='desliga')desliga();else if(b.dataset.a==='agora')Promise.all([sincroniza(),sincT()]).then(()=>avisa(conta==='ok'?'Sincronizado.':'Não consegui agora. Seu progresso está guardado aqui.'));else if(b.dataset.a==='leva')leva();else if(b.dataset.a==='traz')traz();
   else if(b.dataset.a==='pdf')pdf(e,b,n);
   else if(b.dataset.a==='tec'){const t=AULAS[n-1].c;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>avisa('Copiado.'),()=>avisa(t))}
 });
