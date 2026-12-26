@@ -50,17 +50,20 @@ dialog{border:2px solid var(--az);border-radius:6px;background:var(--bg);color:v
 .topo .marca{color:#fff;text-decoration:none;font:800 20px "Schibsted Grotesk",sans-serif;letter-spacing:-.01em;min-height:52px;display:flex;align-items:center;gap:11px;white-space:nowrap}.marca svg{flex:none}
 .rod{border-top:1px solid var(--ln);color:var(--mut);font-size:16px}.rod .g{display:flex;align-items:center;gap:14px;padding-block:24px 30px}.rod svg{flex:none;color:var(--ink)}.rod p{margin:0}.rod b{color:var(--ink);font-family:"Schibsted Grotesk",sans-serif;margin-right:6px}body:has(#casa[hidden]) .rod{display:none}
 #sinc{line-height:1.3;margin-left:auto;font-size:14.5px;text-align:right;min-height:52px;display:flex;align-items:center}
-/* abas como divisórias: a aberta tem a cor da folha embaixo dela */
-.abas{display:flex;gap:2px}.abas svg{display:none;width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.abas a{color:#fff;text-decoration:none;min-height:52px;padding:0 18px;display:flex;align-items:center;justify-content:center;border-radius:7px 7px 0 0;font-weight:600}
-.abas a:hover{background:#ffffff1f}.abas a[aria-current=page]{background:var(--bg);color:var(--ink);font-weight:700;box-shadow:inset 0 5px #ffe66b}
-.topo :focus-visible,.hero :focus-visible{outline-color:#ffe66b}.topo .abas a:focus-visible{outline-offset:-4px}.abas a[aria-current=page]:focus-visible{outline-color:var(--az)}
-@media(min-width:761px){body:has(#casa:not([hidden])) .abas a[aria-current=page]{background:var(--faixa);color:#fff}body:has(#casa:not([hidden])) .abas a:focus-visible{outline-color:#ffe66b}}
+/* abas: a mesma pílula do celular; em cima, no tablet e no computador */
+.abas a{position:relative;color:#dfe4ff;text-decoration:none;display:flex;align-items:center;justify-content:center;font-weight:600;border-radius:99px;-webkit-tap-highlight-color:transparent;transition:color .2s}
+.abas svg{display:block;flex:none;width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.abas a[aria-current=page]{color:#fff}.abas a[aria-current=page] svg{color:#ffe66b}.abas a[aria-current=page] .ch{fill:currentColor}.abas a[aria-current=page] .vz{stroke:#2f3a86}
+.abas::before{content:"";position:absolute;left:var(--p);top:var(--p);bottom:var(--p);width:calc((100% - 2*var(--p) - 6px)/4);border-radius:99px;background:#ffffff26;transform:translateX(calc(var(--i,0)*(100% + 2px)));transition:transform .28s cubic-bezier(.3,.9,.35,1)}.abas:has(:nth-child(2)[aria-current]){--i:1}.abas:has(:nth-child(3)[aria-current]){--i:2}.abas:has(:nth-child(4)[aria-current]){--i:3}
+.topo :focus-visible,.hero :focus-visible{outline-color:#ffe66b}
+@media(min-width:761px){.topo .g{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:0 18px;min-height:78px}.topo .marca{justify-self:start;font-size:21px}
+.abas{--p:5px;position:relative;display:grid;grid-template-columns:repeat(4,132px);gap:2px;padding:5px;border-radius:99px;background:#ffffff12}.abas a{gap:9px;min-height:46px;font-size:16.5px}.abas svg{width:22px;height:22px}.abas a:hover{color:#fff}.abas a:not([aria-current]):hover{background:#ffffff14}
+#sinc{justify-self:end}}
+@media(min-width:761px) and (max-width:960px){.abas{grid-template-columns:repeat(4,102px)}.abas a{gap:6px;font-size:15.5px}.abas svg{width:20px;height:20px}}
+@media(min-width:761px) and (max-width:819px){.abas{grid-template-columns:repeat(4,90px)}.abas a{gap:5px;font-size:15px}.abas svg{width:18px;height:18px}.topo .marca{font-size:18.5px;gap:8px}.marca svg{width:33px;height:auto}}
 @media(max-width:760px){html{scroll-padding-bottom:calc(92px + env(safe-area-inset-bottom))}body{padding-bottom:calc(88px + env(safe-area-inset-bottom))}.topo .g{align-items:center;min-height:56px}
-.abas{position:fixed;left:50%;right:auto;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(calc(100vw - 28px),430px);z-index:20;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;padding:6px;border-radius:99px;background:light-dark(#131f73,#1d2342);box-shadow:0 6px 22px #0a103340,0 0 0 1px light-dark(transparent,#ffffff1f)}
-.abas a{flex-direction:column;gap:2px;padding:0;min-height:54px;font-size:13px;line-height:1.2;border-radius:99px;color:#dfe4ff;-webkit-tap-highlight-color:transparent}.abas a:hover{background:none}.abas a:active{background:#ffffff14}
-.abas a[aria-current=page]{background:none;color:#fff;box-shadow:none}.abas a{position:relative;transition:color .2s}
-.abas::before{content:"";position:absolute;left:6px;top:6px;bottom:6px;width:calc((100% - 18px)/4);border-radius:99px;background:#ffffff26;transform:translateX(calc(var(--i,0)*(100% + 2px)));transition:transform .28s cubic-bezier(.3,.9,.35,1)}.abas:has(:nth-child(2)[aria-current]){--i:1}.abas:has(:nth-child(3)[aria-current]){--i:2}.abas:has(:nth-child(4)[aria-current]){--i:3}
-.abas a[aria-current=page]:focus-visible{outline-color:#ffe66b}.abas svg{display:block}.abas a[aria-current=page] svg{color:#ffe66b}.abas a[aria-current=page] .ch{fill:currentColor}.abas a[aria-current=page] .vz{stroke:#2f3a86}
+.abas{--p:6px;position:fixed;left:50%;right:auto;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(calc(100vw - 28px),430px);z-index:20;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;padding:6px;border-radius:99px;background:light-dark(#131f73,#1d2342);box-shadow:0 6px 22px #0a103340,0 0 0 1px light-dark(transparent,#ffffff1f)}
+.abas a{flex-direction:column;gap:2px;padding:0;min-height:54px;font-size:13px;line-height:1.2}.abas a:active{background:#ffffff14}
 .topo::after{content:"";position:fixed;inset:auto 0 0 0;height:calc(86px + env(safe-area-inset-bottom));z-index:19;pointer-events:none;background:linear-gradient(transparent,var(--bg) 62%)}.escrevendo .topo::after{display:none}}
 
 /* a folha: cada aula é uma palavra */
