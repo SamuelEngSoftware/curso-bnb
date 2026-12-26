@@ -168,7 +168,7 @@ function faz(){
     poe('curso-caneta',cfg);const f=d.c?`[data-c="${d.c}"]`:d.g?`[data-g="${d.g}"]`:'';botoes();if(f)b.querySelector(f)?.focus({preventScroll:true});
   });
   document.addEventListener('pointerdown',e=>{const m=b.querySelector('.mais');if(m.open&&!m.contains(e.target)){m.open=false;if(a.pg.contains(e.target))a.soFecha=true}},{...o,capture:true});
-  a.sm=svgEl('svg',{class:'tinta mt','aria-hidden':'true'});a.sc=svgEl('svg',{class:'tinta ct','aria-hidden':'true'});
+  a.sm=svgEl('svg',{class:'tinta grifo','aria-hidden':'true'});a.sc=svgEl('svg',{class:'tinta traco','aria-hidden':'true'});
   const cv=a.cv=document.createElement('canvas');cv.className='viva';cv.setAttribute('aria-hidden','true');a.el.append(cv);
   a.ro=new ResizeObserver(()=>{if(A===a&&a.on)mede()});
   if(document.fonts)document.fonts.ready.then(()=>{if(A===a&&a.on)mede()});
@@ -196,7 +196,7 @@ function caneta(a,o){
     const w=innerWidth,h=innerHeight,q=Math.min(devicePixelRatio||1,3);if(cv.width!==Math.round(w*q)||cv.height!==Math.round(h*q)){cv.width=Math.round(w*q);cv.height=Math.round(h*q)}
     cv.style.width=w+'px';cv.style.height=h+'px';R.q=q;const x=R.cx=cv.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);
     const o0=cv.getBoundingClientRect();x.setTransform(q*a.esc,0,0,q*a.esc,q*(R.r.left-o0.left),q*(R.r.top-o0.top));x.lineCap=x.lineJoin='round';
-    if(!apaga){const g=svgEl('g',{class:'t'+k+R.c});(k==='m'?a.sm:a.sc).append(g);x.strokeStyle=getComputedStyle(g).stroke;g.remove();cv.className='viva '+(k==='m'?'mt':'')}
+    if(!apaga){const g=svgEl('g',{class:'t'+k+R.c});(k==='m'?a.sm:a.sc).append(g);x.strokeStyle=getComputedStyle(g).stroke;g.remove();cv.className='viva '+(k==='m'?'grifo':'')}
     mais(e);
   }
   function mais(e){
