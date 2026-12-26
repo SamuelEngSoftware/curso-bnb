@@ -51,7 +51,7 @@ async function sincroniza(){
     guarda();
     if(!f||!E.igual(T,R0)){
       const b={files:{[ARQ]:{content:JSON.stringify({curso:'bnb',estado:T})}}};
-      if(gist)await gh('/gists/'+gist,'PATCH',b);else gist=(await gh('/gists','POST',{description:'Progresso do Curso BNB (criado pelo aplicativo)',public:false,...b})).id;
+      if(gist)await gh('/gists/'+gist,'PATCH',b);else gist=(await gh('/gists','POST',{description:'Progresso do Hub BNB (criado pelo aplicativo)',public:false,...b})).id;
     }
     if(chave!==minha)return;
     ls('curso-gist',gist);for(const k of [...pend])if(E.igual(S[k],T[k]))pend.delete(k);guarda();
@@ -100,7 +100,7 @@ async function sincT(){
       const env=meus().filter(k=>!quebrados.has(k));if(!env.length)continue;
       const antes={},files={};for(const k of env){antes[k]=pendT[k];files[arqR(k)]={content:JSON.stringify({curso:'bnb',...await Tinta.pacote(k)})}}
       if(chave!==minha)return;
-      const g=gs[0]?await gh('/gists/'+gs[0].id,'PATCH',{files}):await gh('/gists','POST',{description:'Rabiscos do Curso BNB (criado pelo aplicativo)',public:false,files});
+      const g=gs[0]?await gh('/gists/'+gs[0].id,'PATCH',{files}):await gh('/gists','POST',{description:'Rabiscos do Hub BNB (criado pelo aplicativo)',public:false,files});
       if(chave!==minha)return;
       vistoT[g.id]=firme(g.updated_at);gT[m]=g.id;for(const k of env)if(pendT[k]===antes[k])delete pendT[k];poeT();
     }
@@ -123,7 +123,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&chave&&pen
 setInterval(()=>{if(chave&&!document.hidden&&conta!=='chave')sincroniza()},60000);
 const painel=()=>chave&&conta!=='chave'
   ?`<h2>Sincronização</h2><p style="max-width:66ch">Ligada. O que você marca e rabisca aqui aparece nos outros aparelhos que tiverem a mesma conta do GitHub ligada.</p><div class="bts"><button class="bt2" data-a="agora">Sincronizar agora</button><button class="sut" data-a="desliga">Desligar neste aparelho</button></div>`
-  :`<h2>Sincronizar celular e computador</h2>${erroS?`<p class="er" role="alert">${esc(erroS)}</p>`:''}<p style="max-width:66ch">Usa a sua conta do GitHub. Faça isto uma vez em cada aparelho:</p><ol style="max-width:62ch;padding-left:24px"><li><a href="https://github.com/settings/tokens/new?scopes=gist&description=Curso%20BNB" target="_blank" rel="noopener">Abra a página de chaves do GitHub</a>. Só a opção “gist” deve estar marcada. Em “Expiration”, escolha “No expiration”.</li><li>Toque em “Generate token” e copie a chave.</li><li>Cole aqui embaixo.</li></ol><label style="display:block;max-width:440px;font-weight:600">Chave do GitHub<input id="chv" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;min-height:50px;font:inherit;padding:0 12px;border:2px solid var(--mut);border-radius:4px;background:var(--bg);color:var(--ink);margin:4px 0 14px"></label><div class="bts"><button class="bt1" data-a="liga">Ligar sincronização</button>${chave?'<button class="sut" data-a="desliga">Desligar neste aparelho</button>':''}</div><p style="max-width:66ch;margin-top:14px"><small>A chave fica guardada só neste navegador e dá acesso apenas aos seus gists, que são notas do GitHub. Não a envie para ninguém.</small></p>`;
+  :`<h2>Sincronizar celular e computador</h2>${erroS?`<p class="er" role="alert">${esc(erroS)}</p>`:''}<p style="max-width:66ch">Usa a sua conta do GitHub. Faça isto uma vez em cada aparelho:</p><ol style="max-width:62ch;padding-left:24px"><li><a href="https://github.com/settings/tokens/new?scopes=gist&description=Hub%20BNB" target="_blank" rel="noopener">Abra a página de chaves do GitHub</a>. Só a opção “gist” deve estar marcada. Em “Expiration”, escolha “No expiration”.</li><li>Toque em “Generate token” e copie a chave.</li><li>Cole aqui embaixo.</li></ol><label style="display:block;max-width:440px;font-weight:600">Chave do GitHub<input id="chv" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;min-height:50px;font:inherit;padding:0 12px;border:2px solid var(--mut);border-radius:4px;background:var(--bg);color:var(--ink);margin:4px 0 14px"></label><div class="bts"><button class="bt1" data-a="liga">Ligar sincronização</button>${chave?'<button class="sut" data-a="desliga">Desligar neste aparelho</button>':''}</div><p style="max-width:66ch;margin-top:14px"><small>A chave fica guardada só neste navegador e dá acesso apenas aos seus gists, que são notas do GitHub. Não a envie para ninguém.</small></p>`;
 const tudo=()=>agenda(100);
 async function liga(){lido=true;conta=chave?'abrindo':'so-aqui';sinc();desenha();if(chave){sincroniza();agendaT(1500)}}
 /* marcações feitas na primeira versão do curso */
@@ -338,7 +338,7 @@ async function abre(n,md){
     indice(n);
     ls('curso-ultima',cod(n));
   }
-  calc();acaoAula();document.title=a.t;if(!md)Tinta.monta(aula,cod(n),avisa,true);
+  calc();acaoAula();document.title=a.t+', Hub BNB';if(!md)Tinta.monta(aula,cod(n),avisa,true);
   const lugar=md||R[n-1].est?0:lj('curso-lugar',{})[cod(n)],alvo=lugar&&marcos()[lugar];
   if(alvo){alvo.scrollIntoView();if(aula.classList.contains('cad'))scrollBy(0,-70);foca(alvo);avisa('Aberta onde você parou.')}else foca(aula.querySelector('h1'));
 }
@@ -360,7 +360,7 @@ function rota(){
   for(const k of ['casa','revisar','edital','evolucao','aula'])$(k).hidden=k!==(tela==='inicio'?'casa':tela);
   const ab=m?(m[1]==='aula'?'inicio':'revisar'):tela;document.querySelectorAll('.abas a').forEach(x=>x.getAttribute('href')==='#'+ab?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current'));
   if(m)return abre(+m[2],m[1]==='aula'?'':m[1]);
-  soltaIndice();Tinta.sai();nAula=0;scrollTo(0,0);document.title=(tela==='inicio'?'':{revisar:'Revisar',edital:'Edital',evolucao:'Evolução'}[tela]+', ')+'Curso BNB desenvolvimento';desenha();foca($(tela==='inicio'?'casa':tela).querySelector('h1'));
+  soltaIndice();Tinta.sai();nAula=0;scrollTo(0,0);document.title=(tela==='inicio'?'':{revisar:'Revisar',edital:'Edital',evolucao:'Evolução'}[tela]+', ')+'Hub BNB';desenha();foca($(tela==='inicio'?'casa':tela).querySelector('h1'));
 }
 addEventListener('hashchange',rota);rota();abriu=true;sinc();liga();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
