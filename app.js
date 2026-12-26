@@ -405,12 +405,15 @@ function indice(n){
     let t=j?h.dataset.n||cheio:'Comece por aqui';if(ja(t)||t===G[g][0])t=ja(cheio)?cheio+', continuação':cheio;
     L.push([j,t,G[g][0]]);
   });
-  nav.innerHTML=`<button class="indb" type="button" aria-expanded="false" aria-controls="indl"><span></span><b></b><i></i></button><div class="indl" id="indl">${G.filter(x=>x[1].length).map(([t,L])=>`<p>${t}</p><ul>${L.map(([j,s])=>`<li><a href="#aula-${n}" data-v="p${j}"><span>${esc(s)}</span></a></li>`).join('')}</ul>`).join('')}</div>`;
+  nav.innerHTML=`<button class="indb" type="button" aria-expanded="false" aria-controls="indl"><span></span><b></b><i></i></button><div class="indl" id="indl">${G.filter(x=>x[1].length).map(([t,L],i)=>`<p><button type="button" aria-expanded="false" aria-controls="ig${i}">${t}<i></i></button></p><ul id="ig${i}">${L.map(([j,s])=>`<li><a href="#aula-${n}" data-v="p${j}"><span>${esc(s)}</span></a></li>`).join('')}</ul>`).join('')}</div>`;
   const b=nav.firstChild,l=nav.lastChild,as=[...l.querySelectorAll('a')],info=G.flatMap(x=>x[1]);let at=-1,fila=0;
+  /* só a parte em que você está fica aberta; as outras abrem no toque */
+  const gs=[...l.querySelectorAll('p>button')],grupo=(x,v)=>x.setAttribute('aria-expanded',v);gs.forEach(x=>x.onclick=()=>grupo(x,x.getAttribute('aria-expanded')!=='true'));
   const abreL=v=>{b.setAttribute('aria-expanded',v);nav.classList.toggle('ab',v);if(v)rola()};
   const rola=()=>{const a=as[at];if(a)l.scrollTop+=a.getBoundingClientRect().top-l.getBoundingClientRect().top-l.clientHeight*.4};
-  const ve=()=>{fila=0;let k=0;const lim=innerHeight*.35;hs.forEach((h,j)=>{if(h.getBoundingClientRect().top<lim)k=j});
-    if(k===at)return;as[at]?.removeAttribute('aria-current');at=k;as[k].setAttribute('aria-current','location');b.children[0].textContent=info[k][2];b.children[1].textContent=info[k][1];rola()};
+  const ve=()=>{fila=0;let k=0;const era=at;const lim=innerHeight*.35;hs.forEach((h,j)=>{if(h.getBoundingClientRect().top<lim)k=j});
+    if(k===at)return;as[at]?.removeAttribute('aria-current');at=k;as[k].setAttribute('aria-current','location');b.children[0].textContent=info[k][2];b.children[1].textContent=info[k][1];
+    if(era<0||info[era][2]!==info[k][2])gs.forEach(x=>grupo(x,x.textContent===info[k][2]));rola()};
   const pede=()=>{fila=fila||requestAnimationFrame(ve)},ac=new AbortController(),o={signal:ac.signal,passive:true};
   addEventListener('scroll',pede,o);addEventListener('resize',pede,o);
   b.onclick=()=>abreL(!nav.classList.contains('ab'));
