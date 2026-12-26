@@ -19,7 +19,9 @@ const guarda=()=>{localOk=!!ls('curso-estado',JSON.stringify(S));ls('curso-pend'
 const doc=n=>S[cod(n)]||E.novo();
 function sinc(){
   const t=conta==='ok'?(pend.size?'Sincronizando…':Object.keys(pendT).length?(falhaT?'Rabiscos guardados aqui, ainda não enviados':'Sincronizando…'):'Sincronizado'):conta==='abrindo'?'Sincronizando…':conta==='chave'?'Salvo só neste aparelho':conta==='longe'?'Sem conexão. Guardado neste aparelho':localOk?'Salvo neste aparelho':'Não consegui salvar aqui';
-  if($('sinc').textContent!==t)$('sinc').textContent=t;
+  /* o desenho diz a situação; as palavras ficam para o leitor de tela e para quem tocar */
+  const k=conta==='chave'||/^Não consegui/.test(t)?'erro':/…$/.test(t)?'indo':/^Sem conexão|não enviados$/.test(t)?'longe':/^Sincronizado|na sua conta$/.test(t)?'ok':'aqui',b=$('sinc');
+  if(b.dataset.k!==k)b.dataset.k=k;if($('sinct').textContent!==t)$('sinct').textContent=t;
 }
 const muda=(n,f)=>mudaK(cod(n),f);
 function mudaK(k,f){
@@ -144,6 +146,7 @@ function marca(n){
   if(!estudada(doc(n))){const id=E.id();muda(n,d=>{d.regs[id]={d:E.dataLocal(),t:'e'}});avisa('Marcada como estudada.',()=>apaga(n,[id]))}
   else{const ids=E.regs(doc(n)).filter(r=>r.t==='e').map(r=>r.id);apaga(n,ids);avisa('Desmarcada. Suas questões continuam guardadas.',()=>volta(n,ids))}
 }
+$('sinc').onclick=()=>{const t=$('sinct').textContent;avisa({ok:'Sincronizado. Está tudo na sua conta.',indo:'Sincronizando…',longe:t+(/conexão/.test(t)?'. Envio quando a internet voltar.':'.'),aqui:'Salvo só neste aparelho. Para sincronizar, veja a aba Evolução.',erro:t+'. Veja o motivo na aba Evolução.'}[$('sinc').dataset.k])};
 let tAv;function avisa(t,desf){
   const a=$('aviso');clearTimeout(tAv);a.textContent='';const s=document.createElement('span');s.textContent=t;a.append(s);
   if(desf){const b=document.createElement('button');b.textContent='Desfazer';const at=document.activeElement.dataset||{};b.onclick=()=>{a.hidden=true;desf();refoca(`main:not([hidden]) [data-a="${at.a}"][data-n="${at.n}"]`,at.n)};a.append(b)}
