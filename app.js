@@ -25,8 +25,10 @@ function muda(n,f){
 const ARQ='progresso-curso-bnb.json';let chave=ls('curso-chave')||'',gist=ls('curso-gist')||'',erroS='',ocup=false,dnv=false,rel=null;
 const envia=()=>agenda(1200);
 function agenda(ms){if(!chave)return;clearTimeout(rel);rel=setTimeout(sincroniza,ms)}
+const limite=ms=>{const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal};
+let ligando=false;
 async function gh(p,method='GET',b){
-  const r=await fetch('https://api.github.com'+p,{method,cache:'no-store',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+chave,...(b?{'Content-Type':'application/json'}:{})},body:b?JSON.stringify(b):undefined});
+  const r=await fetch('https://api.github.com'+p,{method,cache:'no-store',signal:limite(20000),headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+chave,...(b?{'Content-Type':'application/json'}:{})},body:b?JSON.stringify(b):undefined});
   if(!r.ok)throw{s:r.status,lim:r.headers.get('x-ratelimit-remaining')==='0'};return r.json();
 }
 async function acha(){
@@ -41,7 +43,7 @@ async function sincroniza(){
     if(gist)try{g=await gh('/gists/'+gist)}catch(e){if(e.s!==404)throw e;gist=''}
     if(!g){gist=await acha();if(gist)g=await gh('/gists/'+gist)}
     const R0={};const f=g&&g.files[ARQ];
-    if(f){const t=f.truncated?await(await fetch(f.raw_url)).text():f.content;let o;try{o=JSON.parse(t)}catch(e){throw{s:'arquivo'}}if(!o||o.curso!=='bnb'||!o.estado)throw{s:'arquivo'};for(const k in o.estado)if(o.estado[k]&&typeof o.estado[k]==='object')R0[k]=E.junta(o.estado[k])}
+    if(f){const t=f.truncated?await(await fetch(f.raw_url,{signal:limite(20000)})).text():f.content;let o;try{o=JSON.parse(t)}catch(e){throw{s:'arquivo'}}if(!o||o.curso!=='bnb'||!o.estado)throw{s:'arquivo'};for(const k in o.estado)if(o.estado[k]&&typeof o.estado[k]==='object')R0[k]=E.junta(o.estado[k])}
     if(chave!==minha)return;
     let mudou=false;const T={...R0};
     for(const k in R0)if(IDX[k]){const q=E.junta(S[k],R0[k]);if(!E.igual(q,S[k]||null)){S[k]=q;mudou=true}}
@@ -63,8 +65,10 @@ async function sincroniza(){
   }finally{ocup=false;sinc();if(tela==='evolucao')desenha();if(dnv){dnv=false;agenda(300)}else if(chave&&pend.size&&conta==='ok')agenda(1200)}
 }
 function liga2(){
+  if(ligando)return;
   const c=($('chv')?$('chv').value:'').trim();if(!c){avisa('Cole a chave primeiro.');return}
-  chave=c;gist='';erroS='';conta='abrindo';sinc();sincroniza().then(()=>{if(conta==='ok'){ls('curso-chave',c);avisa('Pronto, aparelho ligado.');desenha()}else if(conta==='longe'){chave='';clearTimeout(rel);conta='so-aqui';sinc();avisa('Sem conexão agora. Tente de novo com internet.')}else{chave='';clearTimeout(rel);sinc();desenha()}});
+  ligando=true;const bt=document.querySelector('[data-a=liga]');if(bt)bt.textContent='Ligando…';
+  chave=c;gist='';erroS='';conta='abrindo';sinc();sincroniza().then(()=>{ligando=false;if(bt&&bt.isConnected)bt.textContent='Ligar sincronização';if(conta==='ok'){ls('curso-chave',c);avisa('Pronto, aparelho ligado.');desenha()}else if(conta==='longe'){chave='';clearTimeout(rel);conta='so-aqui';sinc();avisa('Sem conexão agora. Tente de novo com internet.')}else{chave='';clearTimeout(rel);sinc();desenha()}});
 }
 function desliga(){chave='';gist='';erroS='';clearTimeout(rel);try{localStorage.removeItem('curso-chave');localStorage.removeItem('curso-gist')}catch(e){}conta='so-aqui';sinc();desenha();avisa('Desligado. Seu progresso continua neste aparelho.')}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&chave&&pend.size)sincroniza()});
@@ -249,5 +253,5 @@ function rota(){
 }
 addEventListener('hashchange',rota);rota();sinc();liga();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol!=='file:'){const tinha=!!navigator.serviceWorker.controller,t0=Date.now();navigator.serviceWorker.addEventListener('controllerchange',()=>{if(tinha&&Date.now()-t0<15000&&!$('dlg').open&&!ligando&&!($('chv')&&$('chv').value))location.reload()});navigator.serviceWorker.register('sw.js').catch(()=>{})}
 }
