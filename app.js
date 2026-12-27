@@ -381,19 +381,42 @@ function fechaR(s){
 }
 function terminaR(s){const g=fechaR(s);if(g)avisa(`Guardado: ${E.textoH(g.s)} em ${nomeH(g.c)}.`,()=>dlgH(g.i,g.c),'Corrigir');else avisa('Menos de um minuto. Não guardei.')}
 function trocaR(){const c=aquiH();if(!c)return;const g=fechaR();comecaR(c);avisa(g?`Guardei ${E.textoH(g.s)} em ${nomeH(g.c)}. Agora conta nesta.`:'Agora conta nesta.')}
-const relEl=$('rel');let tR=null;
-const mostraN=()=>ls('curso-rel-oculto')!=='1';
+const relEl=$('rel'),relB=$('relB');let tR=null,tF=null,aberto=false;
 const digital=s=>`${Math.floor(s/3600)}:${String(Math.floor(s/60)%60).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+/* recolhido é só uma bolinha, sem número correndo; o tempo aparece ao tocar e some sozinho */
 function pintaR(){
-  const r=relogio(),c=aquiH();relEl.hidden=!r&&!c;relEl.dataset.k=r?(r.i?'on':'pausa'):'';
-  if(r){
-    const h=mostraN()?digital(E.conta(r)):r.i?'Contando':'Pausado';if($('relN').textContent!==h)$('relN').textContent=h;
-    $('relT').setAttribute('aria-label',`Relógio ${r.i?'contando':'pausado'}: ${nomeH(r.a)}. Ver detalhes`);$('relP').setAttribute('aria-label',r.i?'Pausar':'Continuar');
-  }
-  clearTimeout(tR);if(r&&r.i&&!document.hidden&&mostraN())tR=setTimeout(pintaR,1000-(Date.now()-r.i)%1000+15);
+  const r=relogio(),c=aquiH();relEl.hidden=!r&&!c;relEl.dataset.k=r?(r.i?'on':'pausa'):'';if(!r)aberto=false;relEl.classList.toggle('ab',aberto);
+  const rot=r?`Relógio ${r.i?'contando':'pausado'}: ${nomeH(r.a)}`:'Começar a contar o tempo';relB.setAttribute('aria-label',rot);relB.title=rot;
+  if(r)relB.setAttribute('aria-expanded',aberto);else relB.removeAttribute('aria-expanded');
+  clearTimeout(tR);
+  if(aberto){const h=digital(E.conta(r));if($('relN').textContent!==h)$('relN').textContent=h;$('relP').setAttribute('aria-label',r.i?'Pausar':'Continuar');if(r.i&&!document.hidden)tR=setTimeout(pintaR,1000-(Date.now()-r.i)%1000+15)}
+  poeL();
 }
-$('relC').onclick=()=>{const c=aquiH();if(c&&!relogio()){comecaR(c);$('relP').focus();avisa(`Contando em ${nomeH(c)}.`)}};
-$('relP').onclick=()=>pausaR();$('relF').onclick=()=>terminaR();$('relT').onclick=()=>dlgR();
+function abreR(v){aberto=v;clearTimeout(tF);pintaR();if(v)tF=setTimeout(()=>{if(relEl.matches(':has(:focus-visible)')||relEl.matches(':hover')&&matchMedia('(hover:hover)').matches)abreR(true);else abreR(false)},5000)}
+let arr=null,arrastou=false;
+/* lugar: encosta no lado mais perto e guarda a altura; vale só para este aparelho */
+let lug=lj('curso-rel-lugar',null);if(!lug||!['e','d'].includes(lug.l)||!(lug.y>=0&&lug.y<=1))lug={l:'e',y:1};
+const faixa=l=>{const nav=innerWidth<=760&&!document.documentElement.classList.contains('escrevendo')?88:8;return[8,Math.max(8,innerHeight-48-Math.max(nav,l==='d'?nav+(innerWidth<=760?72:84):0))]};
+function poeL(){if(arrastou&&arr)return;const [a,b]=faixa(lug.l);relEl.style.left=lug.l==='e'?'6px':'auto';relEl.style.right=lug.l==='d'?'6px':'auto';relEl.style.top=Math.round(a+(b-a)*lug.y)+'px';relEl.classList.toggle('dir',lug.l==='d')}
+const guardaL=(l,topo)=>{const [a,b]=faixa(l);lug={l,y:b>a?Math.min(1,Math.max(0,(topo-a)/(b-a))):1};ls('curso-rel-lugar',JSON.stringify(lug));poeL()};
+/* sem isto o navegador pode achar que é um arrastar de texto e cancelar o nosso */
+relB.addEventListener('dragstart',e=>e.preventDefault());relB.addEventListener('mousedown',e=>e.preventDefault());
+relB.addEventListener('pointerdown',e=>{if(e.button)return;const q=relB.getBoundingClientRect();arrastou=false;arr={x:e.clientX,y:e.clientY,dx:e.clientX-q.left,dy:e.clientY-q.top};relB.setPointerCapture(e.pointerId)});
+relB.addEventListener('pointermove',e=>{
+  if(!arr)return;if(!arrastou){if(Math.hypot(e.clientX-arr.x,e.clientY-arr.y)<8)return;arrastou=true;if(aberto)abreR(false);relEl.classList.add('move')}
+  relEl.style.right='auto';relEl.style.left=Math.min(innerWidth-46,Math.max(2,e.clientX-arr.dx))+'px';relEl.style.top=Math.min(innerHeight-46,Math.max(2,e.clientY-arr.dy))+'px';
+});
+const solta=e=>{if(!arr)return;arr=null;relEl.classList.remove('move');if(arrastou){const q=relB.getBoundingClientRect();guardaL(q.left+q.width/2<innerWidth/2?'e':'d',q.top)}else if(e.type==='pointerup')tocaR()};
+relB.addEventListener('pointerup',solta);relB.addEventListener('pointercancel',solta);
+relB.addEventListener('keydown',e=>{const q=relB.getBoundingClientRect(),v={ArrowLeft:['e',0],ArrowRight:['d',0],ArrowUp:[lug.l,-48],ArrowDown:[lug.l,48]}[e.key];if(v){e.preventDefault();guardaL(v[0],q.top+v[1])}});
+/* no toque vale o soltar do dedo; o clique fica para teclado e leitor de tela */
+relB.addEventListener('click',e=>{if(!e.detail)tocaR()});
+function tocaR(){
+  if(relogio()){abreR(!aberto);return}
+  const c=aquiH();if(c){comecaR(c);avisa(`Contando em ${nomeH(c)}.`)}
+}
+addEventListener('resize',poeL);document.addEventListener('pointerdown',e=>{if(aberto&&!relEl.contains(e.target))abreR(false)});
+$('relP').onclick=()=>{pausaR();abreR(true)};$('relF').onclick=()=>{abreR(false);terminaR()};$('relT').onclick=()=>{abreR(false);dlgR()};
 /* o assunto do relógio e a aula aberta são diferentes: avisa, sem mexer em nada */
 function outraR(){const r=relogio(),c=aquiH();if(r&&r.i&&c&&c!==r.a&&!(tela==='revisar'))avisa(`O relógio está contando em ${nomeH(r.a)}.`,trocaR,'Trocar para esta')}
 /* ficou ligado muito tempo: pergunta uma vez ao voltar */
@@ -408,10 +431,9 @@ function dlgR(longo){
   /* sem mexer nos campos, vale o tempo exato */
   const tempo=()=>{if($('hH').value===h0&&$('hM').value===m0)return E.conta(relogio());const z=E.confereH($('hH').value,$('hM').value);if(z.erro){$('hE').textContent=z.erro;return null}return z.s};
   $('hB').innerHTML=`<button class="bt1" type="submit">${r.i?(longo?'Continuar estudando':'Continuar contando'):'Voltar a contar'}</button><button class="bt2" type="button" data-h="fim">Terminar e guardar</button>`;
-  $('hX').innerHTML=(!longo&&c&&c!==r.a?`<button class="sut" type="button" data-h="troca">Guardar e contar ${c==='REV'?'na revisão geral':'na aula aberta'}</button>`:'')+`<button class="sut" type="button" data-h="oculta">${mostraN()?'Esconder os números':'Mostrar os números'}</button><button class="sut" type="button" data-h="joga">Descartar este tempo</button>`;
+  $('hX').innerHTML=(!longo&&c&&c!==r.a?`<button class="sut" type="button" data-h="troca">Guardar e contar ${c==='REV'?'na revisão geral':'na aula aberta'}</button>`:'')+'<button class="sut" type="button" data-h="joga">Descartar este tempo</button>';
   dhFn=q=>{
     const at=relogio();if(!at){dh.close();return}
-    if(q==='oculta'){ls('curso-rel-oculto',mostraN()?'1':'0');dh.close();pintaR();return}
     if(q==='joga'){dh.close();poeR({a:''});avisa('Tempo descartado.',()=>poeR(at));return}
     if(q==='troca'){dh.close();trocaR();return}
     const t=tempo();if(t===null)return;dh.close();
@@ -438,7 +460,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){pintaR();
 function tHoras(){
   const ab=new Set([...$('evolucao').querySelectorAll('details[open]')].map(x=>x.dataset.k)),o=k=>`data-k="${k}"${ab.has(k)?' open':''}`;
   const H=AULAS.map(a=>({a,h:E.totalH(doc(a.n))})).filter(x=>x.h),rev=E.totalH(S.REL),sim=E.sims(S.SIM).reduce((s,x)=>s+num(x.h),0),est=H.reduce((s,x)=>s+x.h,0)+rev,mais='<button class="bt2" data-a="maish" data-n="0">Anotar horas</button>';
-  if(!est&&!sim)return `<section class="sims hrs"><h2>Horas de estudo</h2><p>Abra uma aula e toque em “Começar”. O relógio continua contando enquanto você faz questões no TEC, e as horas de cada assunto aparecem aqui.</p>${mais}</section>`;
+  if(!est&&!sim)return `<section class="sims hrs"><h2>Horas de estudo</h2><p>Abra uma aula e toque na bolinha com o triângulo, no canto da tela. O relógio continua contando enquanto você faz questões no TEC, e as horas de cada assunto aparecem aqui.</p>${mais}</section>`;
   const ac=(a,f)=>f?`<br>${f<10?`${a} de ${f}`:E.pct(a,f)} no TEC`:'';
   const todos=[...AULAS.flatMap(a=>E.horas(doc(a.n)).map(x=>({...x,c:a.i}))),...E.horas(S.REL).map(x=>({...x,c:'REV'}))].sort((x,y)=>x.d<y.d?1:x.d>y.d?-1:y.q-x.q),vis=todos.slice(0,maisH?1e4:30);
   return `<section class="sims hrs"><h2>Horas de estudo</h2><p>${est?`Você estudou <b>${E.textoH(est)}</b>`:'Nenhuma hora de estudo guardada ainda'}${sim?`${est?', e fez':'. Você fez'} <b>${E.textoH(sim)}</b> de simulado`:''}.</p>`+
