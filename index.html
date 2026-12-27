@@ -158,6 +158,10 @@ dialog{border:2px solid var(--az);border-radius:6px;background:var(--bg);color:v
 .indl p button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.indl p i{flex:none;width:8px;height:8px;margin:0 6px 4px;border:solid var(--az);border-width:0 2px 2px 0;transform:rotate(45deg)}.indl p [aria-expanded=true] i{transform:rotate(-135deg);margin-bottom:-4px}.indl p:has([aria-expanded=false])+ul{display:none}
 @media(min-width:1000px) and (pointer:fine){.indl a{min-height:33px;font-size:16px}}
 
+/* tela larga: a leitura fica no meio e o índice vai para a margem */
+@media(min-width:1160px){.aula:not(.cad){--t:min(720px,100vw - 560px)}.aula:not(.cad) .pg .g{max-width:var(--t);padding-inline:0}
+.aula:not(.cad,.so-rev) .pg .corpo{max-width:none;width:calc(var(--t) + 248px);margin-left:calc(50% - var(--t)/2 - 248px);grid-template-columns:200px var(--t);column-gap:48px}}
+
 /* texto */
 .txt{font-size:18px;line-height:1.65;padding-top:8px}.txt>*{max-width:66ch}
 .txt>:is(.w,figure,.quiz,.lado,.wid,pre,.cui,.ima,.flu,.per,.exr,.virada){max-width:none}
