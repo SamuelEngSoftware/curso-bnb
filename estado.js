@@ -28,6 +28,16 @@ const totalH=d=>horas(d).reduce((s,r)=>s+r.s,0);
 /* o relógio guarda só a hora em que começou; por isso conta com o site fechado */
 const conta=(r,agora=Date.now())=>!r||!r.a?0:num(r.s)+(r.i?Math.max(0,Math.floor((agora-r.i)/1000)):0);
 const textoH=s=>{const t=Math.floor(s/60),h=Math.floor(t/60),m=t%60;return h?h+' h'+(m?' '+m+' min':''):m+' min'};
+/* período do gráfico: k=0 é o atual, 1 o anterior… a semana começa na segunda */
+const MESES='janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro'.split(' ');
+function periodo(p,k=0,hoje=dataLocal()){
+  const [A,M]=hoje.split('-').map(Number),z=n=>String(n).padStart(2,'0');
+  if(p==='d'){const d=soma(hoje,-k);return{de:d,ate:d,nome:k?k===1?'Ontem':dataBR(d):'Hoje'}}
+  if(p==='s'){const de=soma(hoje,-((dias(hoje)+3)%7)-7*k),ate=soma(de,6);return{de,ate,nome:k?dataBR(de).slice(0,5)+' a '+dataBR(ate):'Esta semana'}}
+  if(p==='m'){const t=A*12+M-1-k,a=Math.floor(t/12),m=t%12;return{de:`${a}-${z(m+1)}-01`,ate:`${a}-${z(m+1)}-31`,nome:MESES[m][0].toUpperCase()+MESES[m].slice(1)+' de '+a}}
+  if(p==='a')return{de:`${A-k}-01-01`,ate:`${A-k}-12-31`,nome:String(A-k)};
+  return{de:'0000-00-00',ate:'9999-99-99',nome:'Desde o começo'};
+}
 function confereH(h,m,d,hoje=dataLocal()){
   h=String(h).trim();m=String(m).trim();if(d!==undefined){if(!valida(d))return{erro:'Escolha uma data.'};if(d>hoje)return{erro:'Essa data ainda não chegou.'}}
   if(!/^\d{0,2}$/.test(h)||!/^\d{0,3}$/.test(m))return{erro:'Use só números inteiros.'};
@@ -88,6 +98,6 @@ const nota=(a,f)=>!f?'':f<10?a+' de '+f:pct(a,f);
 /* Só o que é diferente do que já está na conta */
 function difere(v,rem){const o={};rem=rem||novo();for(const g of ['regs','qz','er','si','ho'])for(const k in v[g])if(!igual(v[g][k],(rem[g]||{})[k]||null))(o[g]=o[g]||{})[k]=v[g][k];return o}
 const dataBR=s=>s?s.split('-').reverse().join('/'):'';
-return{horas,totalH,conta,textoH,confereH,sims,media3,confereSim,erros,linhas,dataLocal,soma,dias,novo,id,junta,igual,regs,resumo,recente,confere,pct,nota,difere,dataBR,INT,MIN_Q,MIN_PCT};
+return{periodo,horas,totalH,conta,textoH,confereH,sims,media3,confereSim,erros,linhas,dataLocal,soma,dias,novo,id,junta,igual,regs,resumo,recente,confere,pct,nota,difere,dataBR,INT,MIN_Q,MIN_PCT};
 })();
 if(typeof module!=='undefined')module.exports=Estado;

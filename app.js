@@ -211,6 +211,9 @@ document.addEventListener('click',e=>{
   else if(b.dataset.a==='tiraerro'){const i=b.dataset.i,v=doc(n).er[i];apagaE(n,[i]);avisa('Anotação apagada.',()=>muda(n,d=>{d.er[E.id()]={...v,q:Date.now()}}))}
   else if(b.dataset.a==='outra')sorteia();
   else if(b.dataset.a==='maish')dlgH(null,'');
+  else if(b.dataset.a==='perh'){perH=b.dataset.k;perK=0;fatH='';ls('curso-hper',perH);desenha()}
+  else if(b.dataset.a==='andah'){perK=Math.max(0,perK+ +b.dataset.k);fatH='';desenha()}
+  else if(b.dataset.a==='fatia'){fatH=fatH===b.dataset.k?'':b.dataset.k;desenha()}
   else if(b.dataset.a==='mudah')dlgH(b.dataset.i,b.dataset.c);
   else if(b.dataset.a==='tirah'){const {i,c}=b.dataset,v=(S[docH(c)].ho||{})[i];mudaK(docH(c),d=>{d.ho[i]={x:1}});avisa('Registro apagado.',()=>mudaK(docH(c),d=>{d.ho[E.id()]={...v,q:Date.now()}}))}
   else if(b.dataset.a==='fsim'){simO=b.dataset.o;simP=null;desenha()}
@@ -459,16 +462,28 @@ dh.addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b&&dhFn)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){pintaR();longoR()}else clearTimeout(tR)});
 function tHoras(){
   const ab=new Set([...$('evolucao').querySelectorAll('details[open]')].map(x=>x.dataset.k)),o=k=>`data-k="${k}"${ab.has(k)?' open':''}`;
-  const H=AULAS.map(a=>({a,h:E.totalH(doc(a.n))})).filter(x=>x.h),rev=E.totalH(S.REL),sim=E.sims(S.SIM).reduce((s,x)=>s+num(x.h),0),est=H.reduce((s,x)=>s+x.h,0)+rev,mais='<button class="bt2" data-a="maish" data-n="0">Anotar horas</button>';
-  if(!est&&!sim)return `<section class="sims hrs"><h2>Horas de estudo</h2><p>Abra uma aula e toque na bolinha com o triângulo, no canto da tela. O relógio continua contando enquanto você faz questões no TEC, e as horas de cada assunto aparecem aqui.</p>${mais}</section>`;
-  const ac=(a,f)=>f?`<br>${f<10?`${a} de ${f}`:E.pct(a,f)} no TEC`:'';
-  const todos=[...AULAS.flatMap(a=>E.horas(doc(a.n)).map(x=>({...x,c:a.i}))),...E.horas(S.REL).map(x=>({...x,c:'REV'}))].sort((x,y)=>x.d<y.d?1:x.d>y.d?-1:y.q-x.q),vis=todos.slice(0,maisH?1e4:30);
-  return `<section class="sims hrs"><h2>Horas de estudo</h2><p>${est?`Você estudou <b>${E.textoH(est)}</b>`:'Nenhuma hora de estudo guardada ainda'}${sim?`${est?', e fez':'. Você fez'} <b>${E.textoH(sim)}</b> de simulado`:''}.</p>`+
-  ORD.map(m=>{const v=H.filter(x=>x.a.m===m);if(!v.length)return'';const t=v.reduce((s,x)=>s+x.h,0),A=AULAS.filter(a=>a.m===m),f=A.reduce((s,a)=>s+R[a.n-1].f,0),c=A.reduce((s,a)=>s+R[a.n-1].a,0);
-    return `<details class="mat" ${o('h'+ORD.indexOf(m))}><summary><b>${esc(m)}</b><small>${plural(v.length,'assunto','assuntos')}</small><span>${E.textoH(t)}${ac(c,f)}</span></summary><ul class="lh">${v.slice().sort((x,y)=>y.h-x.h).map(({a,h})=>`<li><a href="#aula-${a.n}">${esc(a.t)}</a><span>${E.textoH(h)}${ac(R[a.n-1].a,R[a.n-1].f)}</span></li>`).join('')}</ul></details>`}).join('')+
-  (rev?`<div class="mat so"><b>Revisão geral</b><small>Revisão e treino que misturam matérias</small><span>${E.textoH(rev)}</span></div>`:'')+
-  (todos.length?`<details class="mat" ${o('hreg')}><summary><b>Todos os registros</b><small>Para corrigir ou apagar</small><span>${todos.length}</span></summary><ul class="lh">${vis.map(x=>`<li><div>${esc(nomeH(x.c))}<small>${E.dataBR(x.d)}, ${E.textoH(x.s)}</small></div><div class="ac"><button class="sut" data-a="mudah" data-n="0" data-c="${x.c}" data-i="${esc(x.id)}">Corrigir</button><button class="sut" data-a="tirah" data-n="0" data-c="${x.c}" data-i="${esc(x.id)}">Apagar</button></div></li>`).join('')}</ul>${todos.length>vis.length?'<button class="sut" data-a="todosh">Ver os mais antigos</button>':''}</details>`:'')+
-  `<p style="margin:20px 0 0">${mais}</p></section>`;
+  const todos=[...AULAS.flatMap(a=>E.horas(doc(a.n)).map(x=>({...x,c:a.i}))),...E.horas(S.REL).map(x=>({...x,c:'REV'}))].sort((x,y)=>x.d<y.d?1:x.d>y.d?-1:y.q-x.q),vis=todos.slice(0,maisH?1e4:30),Z=E.sims(S.SIM).filter(x=>num(x.h)),mais='<button class="bt2" data-a="maish" data-n="0">Anotar horas</button>';
+  if(!todos.length&&!Z.length)return `<section class="sims hrs"><h2>Horas de estudo</h2><p>Abra uma aula e toque na bolinha com o triângulo, no canto da tela. O relógio continua contando enquanto você faz questões no TEC, e as horas de cada assunto aparecem aqui.</p>${mais}</section>`;
+  const P=E.periodo(perH,perK,dia),den=x=>x.d>=P.de&&x.d<=P.ate,V=todos.filter(den),est=V.reduce((s,x)=>s+x.s,0),sim=Z.filter(den).reduce((s,x)=>s+x.h,0),prim=[...todos,...Z].reduce((s,x)=>x.d<s?x.d:s,'9999');
+  const ac=(a,f)=>f?`${f<10?`${a} de ${f}`:E.pct(a,f)} no TEC`:'',pc=h=>{const p=100*h/est;return p<1?'<1%':Math.round(p)+'%'};
+  /* cada matéria tem sempre a mesma cor, em qualquer período */
+  const L=ORD.map((m,i)=>{const A=AULAS.filter(a=>a.m===m),v=A.map(a=>({a,h:V.reduce((s,x)=>x.c===a.i?s+x.s:s,0)})).filter(x=>x.h).sort((x,y)=>y.h-x.h);return{i,m,v,h:v.reduce((s,x)=>s+x.h,0),f:A.reduce((s,a)=>s+R[a.n-1].f,0),c:A.reduce((s,a)=>s+R[a.n-1].a,0)}}).concat({i:'r',m:'Revisão geral',v:null,h:V.reduce((s,x)=>x.c==='REV'?s+x.s:s,0)}).filter(x=>x.h).sort((x,y)=>y.h-x.h);
+  if(!L.some(x=>String(x.i)===fatH))fatH='';const F=L.find(x=>String(x.i)===fatH);
+  return `<section class="sims hrs"><h2>Horas de estudo</h2>
+  <div class="perio" role="group" aria-label="Período">${[['d','Dia'],['s','Semana'],['m','Mês'],['a','Ano'],['t','Tudo']].map(([k,t])=>`<button data-a="perh" data-n="${k}" data-k="${k}" aria-pressed="${perH===k}">${t}</button>`).join('')}</div>
+  <div class="quand">${perH==='t'?'':`<button data-a="andah" data-n="-" data-k="1" aria-label="Período anterior"${prim<P.de?'':' disabled'}><i></i></button>`}<b>${P.nome}</b>${perH==='t'?'':`<button class="pf" data-a="andah" data-n="+" data-k="-1" aria-label="Período seguinte"${perK?'':' disabled'}><i></i></button>`}</div>
+  ${est?`<div class="rosca"><svg viewBox="0 0 240 240" role="img" aria-label="Horas por matéria. Os números estão na lista abaixo.">${rosca(L,est)}</svg><div class="cen" aria-live="polite"><b>${E.textoH(F?F.h:est)}</b><span>${F?esc(F.m)+', '+pc(F.h):'no total'}</span></div></div>`+
+  L.map(x=>{const cab=`<b><i class="amos" style="--c:var(--h${x.i})"></i>${esc(x.m)}</b><small>${x.v?plural(x.v.length,'assunto','assuntos')+(perH==='t'&&x.f?', '+ac(x.c,x.f):''):'Revisão e treino que misturam matérias'}</small><span><strong>${E.textoH(x.h)}</strong><br>${pc(x.h)}</span>`;
+    return x.v?`<details class="mat" ${o('h'+x.i)}><summary>${cab}</summary><ul class="lh">${x.v.map(({a,h})=>`<li><a href="#aula-${a.n}">${esc(a.t)}</a><span>${E.textoH(h)}${perH==='t'&&R[a.n-1].f?'<br>'+ac(R[a.n-1].a,R[a.n-1].f):''}</span></li>`).join('')}</ul></details>`:`<div class="mat so">${cab}</div>`}).join(''):'<p class="nada">Nada anotado neste período.</p>'}
+  ${sim?`<p class="fora">À parte, <b>${E.textoH(sim)}</b> de simulado.</p>`:''}
+  <p style="margin:20px 0 26px">${mais}</p>`+
+  (todos.length?`<details class="mat" ${o('hreg')}><summary><b>Todos os registros</b><small>Para corrigir ou apagar</small><span>${todos.length}</span></summary><ul class="lh">${vis.map(x=>`<li><div>${esc(nomeH(x.c))}<small>${E.dataBR(x.d)}, ${E.textoH(x.s)}</small></div><div class="ac"><button class="sut" data-a="mudah" data-n="0" data-c="${x.c}" data-i="${esc(x.id)}">Corrigir</button><button class="sut" data-a="tirah" data-n="0" data-c="${x.c}" data-i="${esc(x.id)}">Apagar</button></div></li>`).join('')}</ul>${todos.length>vis.length?'<button class="sut" data-a="todosh">Ver os mais antigos</button>':''}</details>`:'')+'</section>';
+}
+let perH=ls('curso-hper')||'t',perK=0,fatH='';if(!'dsmat'.includes(perH))perH='t';
+function rosca(L,T){
+  const c=120,r=112,q=70,pt=(a,R)=>(c+R*Math.sin(a)).toFixed(2)+' '+(c-R*Math.cos(a)).toFixed(2);let a=0;
+  return L.map(x=>{const b=a+2*Math.PI*x.h/T,g=b-a>Math.PI?1:0,d=L.length===1?`M${c} ${c-r}A${r} ${r} 0 1 1 ${c-.01} ${c-r}ZM${c} ${c-q}A${q} ${q} 0 1 0 ${c+.01} ${c-q}Z`:`M${pt(a,r)}A${r} ${r} 0 ${g} 1 ${pt(b,r)}L${pt(b,q)}A${q} ${q} 0 ${g} 0 ${pt(a,q)}Z`;a=b;
+    return `<path data-a="fatia" data-n="${x.i}" data-k="${x.i}" d="${d}" style="fill:var(--h${x.i})"${fatH&&fatH!==String(x.i)?' class="ap"':''}><title>${esc(x.m)}: ${E.textoH(x.h)}</title></path>`}).join('');
 }
 const num=v=>Number.isInteger(v)&&v>0?v:0;let maisH=false;
 const TELAS={inicio:tInicio,revisar:tRevisar,edital:tEdital,evolucao:tEvolucao,treino:()=>{},simulado:()=>{},aula:()=>{acaoAula();tMeus()}};
