@@ -9,7 +9,7 @@ const plural=(n,a,b)=>n+' '+(n===1?a:b);
 /* ---------- dados: guarda aqui e envia para a conta ---------- */
 const IDX={};AULAS.forEach(a=>IDX[a.i]=a.n);
 /* os simulados moram em um registro próprio, que não é aula */
-IDX.SIM=9999;
+IDX.SIM=9999;IDX.REL=9998;
 const cod=n=>AULAS[n-1].i;
 /* S é guardado pelo código fixo do assunto, nunca pela posição na fila */
 let S={},REM={},pend=new Set(),col=null,uid=null,conta='abrindo',rodando=new Set(),lido=false;
@@ -147,9 +147,9 @@ function marca(n){
   else{const ids=E.regs(doc(n)).filter(r=>r.t==='e').map(r=>r.id);apaga(n,ids);avisa('Desmarcada. Suas questões continuam guardadas.',()=>volta(n,ids))}
 }
 $('sinc').onclick=()=>{const t=$('sinct').textContent;avisa({ok:'Sincronizado. Está tudo na sua conta.',indo:'Sincronizando…',longe:t+(/conexão/.test(t)?'. Envio quando a internet voltar.':'.'),aqui:'Salvo só neste aparelho. Para sincronizar, veja a aba Evolução.',erro:t+'. Veja o motivo na aba Evolução.'}[$('sinc').dataset.k])};
-let tAv;function avisa(t,desf){
+let tAv;function avisa(t,desf,rot='Desfazer'){
   const a=$('aviso');clearTimeout(tAv);a.textContent='';const s=document.createElement('span');s.textContent=t;a.append(s);
-  if(desf){const b=document.createElement('button');b.textContent='Desfazer';const at=document.activeElement.dataset||{};b.onclick=()=>{a.hidden=true;desf();refoca(`main:not([hidden]) [data-a="${at.a}"][data-n="${at.n}"]`,at.n)};a.append(b)}
+  if(desf){const b=document.createElement('button');b.textContent=rot;const at=document.activeElement.dataset||{};b.onclick=()=>{a.hidden=true;desf();refoca(`main:not([hidden]) [data-a="${at.a}"][data-n="${at.n}"]`,at.n)};a.append(b)}
   a.hidden=false;tAv=setTimeout(()=>{a.hidden=true},9000);
 }
 /* baixa sem sair da aula; no iPhone abre o compartilhar, porque o app instalado não tem botão de voltar no PDF */
@@ -210,9 +210,13 @@ document.addEventListener('click',e=>{
   else if(b.dataset.a==='sei'||b.dataset.a==='naosei'){const i=b.dataset.i,ok=b.dataset.a==='sei'?1:0,poe=v=>muda(n,d=>{if(d.er[i]&&!d.er[i].x)d.er[i]={...d.er[i],ok:v,q:Date.now()}});poe(ok);if(ok)avisa('Boa. A anotação saiu da lista, mas continua guardada.',()=>poe(0))}
   else if(b.dataset.a==='tiraerro'){const i=b.dataset.i,v=doc(n).er[i];apagaE(n,[i]);avisa('Anotação apagada.',()=>muda(n,d=>{d.er[E.id()]={...v,q:Date.now()}}))}
   else if(b.dataset.a==='outra')sorteia();
+  else if(b.dataset.a==='maish')dlgH(null,'');
+  else if(b.dataset.a==='mudah')dlgH(b.dataset.i,b.dataset.c);
+  else if(b.dataset.a==='tirah'){const {i,c}=b.dataset,v=(S[docH(c)].ho||{})[i];mudaK(docH(c),d=>{d.ho[i]={x:1}});avisa('Registro apagado.',()=>mudaK(docH(c),d=>{d.ho[E.id()]={...v,q:Date.now()}}))}
   else if(b.dataset.a==='fsim'){simO=b.dataset.o;simP=null;desenha()}
   else if(b.dataset.a==='ver'){mat=b.dataset.m;$('busca').value='';[...$('filt').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===mat));location.hash='inicio'}
   else if(b.dataset.a==='tirasim'){const i=b.dataset.i,v=(S.SIM.si||{})[i];mudaK('SIM',d=>{d.si[i]={x:1}});avisa('Simulado apagado.',()=>mudaK('SIM',d=>{d.si[E.id()]={...v,q:Date.now()}}))}
+  else if(b.dataset.a==='todosh'){maisH=true;desenha()}
   else if(b.dataset.a==='todas'){$('filt').firstChild.click();$('busca').focus()}
   else if(b.dataset.a==='mais'){vermais=true;desenha()}
   else if(b.dataset.a==='csv')baixa();else if(b.dataset.a==='liga')liga2();else if(b.dataset.a==='desliga')desliga();else if(b.dataset.a==='agora')Promise.all([sincroniza(),sincT()]).then(()=>avisa(conta==='ok'?'Sincronizado.':'Não consegui agora. Seu progresso está guardado aqui.'));else if(b.dataset.a==='leva')leva();else if(b.dataset.a==='traz')traz();
@@ -262,7 +266,7 @@ function caderno(){
     (P.length||J.length?'':`<p>Para anotar, abra uma aula ou o <a href="#edital">Edital</a> e toque em “Anotar um erro”.</p>`)+'</section>';
 }
 const paraTreino=()=>AULAS.filter(a=>R[a.n-1].est);
-const cartaoTreino=()=>`<section class="bloco"><h2>Treino misturado</h2><p>Questões sorteadas das aulas que você já estudou, sem dizer de qual assunto é cada uma. É assim que a prova faz. Sem relógio e sem nota; pare quando quiser.</p>${paraTreino().length>1?'<a class="bt1" href="#treino">Treinar misturado</a>':'<p>Fica disponível quando você tiver duas aulas marcadas como estudadas.</p>'}</section>`;
+const cartaoTreino=()=>`<section class="bloco"><h2>Treino misturado</h2><p>Questões sorteadas das aulas que você já estudou, sem dizer de qual assunto é cada uma. É assim que a prova faz. Sem limite de tempo e sem nota; pare quando quiser.</p>${paraTreino().length>1?'<a class="bt1" href="#treino">Treinar misturado</a>':'<p>Fica disponível quando você tiver duas aulas marcadas como estudadas.</p>'}</section>`;
 /* erros do assunto dentro da própria aula */
 function tMeus(){const el=$('meus');if(!el||!nAula)return;const L=E.erros(doc(nAula)).filter(x=>!x.ok);html(el,L.length?`<section class="meus"><h2>${modo?'Antes de começar, seus erros neste assunto':'Seus erros neste assunto'}</h2>${lisE(nAula,L)}</section>`:'')}
 const NT={e:'Estudei',r:'Revisei',q:'Questões'};
@@ -295,7 +299,7 @@ function tSims(){
   <p style="margin-top:20px">${bot}</p>
   ${L.length?`<h3>Onde você está perdendo pontos</h3><p>${quais}, quantas questões cada matéria te custou.</p><ul class="perd">${L.map(x=>`<li><div><b>${esc(nomeM(x.c))}</b> <span>perdeu ${x.e} de ${x.f}</span></div>${CM[x.c]?`<button class="sut" data-a="ver" data-m="${esc(CM[x.c])}" aria-label="Ver as aulas de ${esc(CM[x.c])}">Ver aulas</button>`:'<span></span>'}<div class="bar" style="width:${100*x.e/mx}%"></div></li>`).join('')}</ul>`:`<h3>Onde você está perdendo pontos</h3><p>${quais}, em nenhuma matéria. Acertou tudo.</p>`}
   ${sw?`<h3>Por que errou</h3><p>${quais}: <b>${w[0]}</b> por não saber, <b>${w[1]}</b> por confundir e <b>${w[2]}</b> por desatenção. ${emp?'':['O que mais ajuda agora é seguir a fila das aulas.','O que mais ajuda agora é revisar e usar o caderno de erros.','O que mais ajuda agora é ler o enunciado até o fim antes de olhar as alternativas.'][iw]}</p>`:''}
-  <h3>Todos os registros</h3><div class="lsim">${V.slice().reverse().map(s=>{const e=estudadasEm(s.d);return `<details class="mat" data-k="s${esc(s.id)}"${ab.has('s'+s.id)?' open':''}><summary><b>${esc(nomeS(s))}</b><small>${ORIG[s.o]?ORIG[s.o][0]+', ':''}${E.dataBR(s.d)}</small><span>${s.a} de ${s.f}<br>${E.pct(s.a,s.f)}</span></summary><p style="margin:0 0 6px">${e?`Nesse dia você tinha ${plural(e,'aula estudada','aulas estudadas')}.`:'Nesse dia você ainda não tinha aulas marcadas como estudadas.'}</p><table class="tsim"><thead><tr><th>Matéria</th><th>Fiz</th><th>Acertei</th><th>Errei</th></tr></thead><tbody>${MSIM().filter(([c])=>s.m[c]).map(([c,m])=>`<tr><td>${esc(m)}</td><td>${s.m[c][0]}</td><td>${s.m[c][1]}</td><td>${s.m[c][0]-s.m[c][1]}</td></tr>`).join('')}</tbody></table><div class="bts" style="margin-top:10px"><a class="bt2" href="#simulado-${esc(s.id)}">Mudar</a><button class="sut" data-a="tirasim" data-n="0" data-i="${esc(s.id)}">Apagar</button></div></details>`}).join('')}</div></section>`;
+  <h3>Todos os registros</h3><div class="lsim">${V.slice().reverse().map(s=>{const e=estudadasEm(s.d);return `<details class="mat" data-k="s${esc(s.id)}"${ab.has('s'+s.id)?' open':''}><summary><b>${esc(nomeS(s))}</b><small>${ORIG[s.o]?ORIG[s.o][0]+', ':''}${E.dataBR(s.d)}${num(s.h)?', '+E.textoH(s.h):''}</small><span>${s.a} de ${s.f}<br>${E.pct(s.a,s.f)}</span></summary><p style="margin:0 0 6px">${e?`Nesse dia você tinha ${plural(e,'aula estudada','aulas estudadas')}.`:'Nesse dia você ainda não tinha aulas marcadas como estudadas.'}</p><table class="tsim"><thead><tr><th>Matéria</th><th>Fiz</th><th>Acertei</th><th>Errei</th></tr></thead><tbody>${MSIM().filter(([c])=>s.m[c]).map(([c,m])=>`<tr><td>${esc(m)}</td><td>${s.m[c][0]}</td><td>${s.m[c][1]}</td><td>${s.m[c][0]-s.m[c][1]}</td></tr>`).join('')}</tbody></table><div class="bts" style="margin-top:10px"><a class="bt2" href="#simulado-${esc(s.id)}">Mudar</a><button class="sut" data-a="tirasim" data-n="0" data-i="${esc(s.id)}">Apagar</button></div></details>`}).join('')}</div></section>`;
 }
 const estreita=matchMedia('(max-width:760px)');estreita.addEventListener('change',()=>{if(tela==='evolucao')desenha()});
 function grafico(V,M){
@@ -308,24 +312,26 @@ const tocaS=e=>{const g=e.target.closest&&e.target.closest('.gsim g[data-s]');if
 $('evolucao').addEventListener('click',tocaS);$('evolucao').addEventListener('keydown',tocaS);
 function formSim(id){
   const el=$('simulado'),at=id&&S.SIM&&(S.SIM.si||{})[id]&&!S.SIM.si[id].x?S.SIM.si[id]:null;if(id&&!at){location.hash='simulado';return}
-  const r=at?{n:at.n,o:at.o,d:at.d,m:at.m,w:at.w}:lj('curso-sim-rascunho',null)||{},hoje=E.dataLocal(),v=(c,i)=>esc(r.m&&r.m[c]?r.m[c][i]??'':'');
+  const r=at?{n:at.n,o:at.o,d:at.d,m:at.m,w:at.w,h:at.h?[Math.floor(at.h/3600)||'',Math.floor(at.h/60)%60||'']:[]}:lj('curso-sim-rascunho',null)||{},hoje=E.dataLocal(),v=(c,i)=>esc(r.m&&r.m[c]?r.m[c][i]??'':'');
   el._h='';el.innerHTML=`<h1>${at?'Mudar simulado':'Registrar simulado'}</h1><p>Preencha só as matérias que caíram. O resto fica em branco.</p><form class="fsim" novalidate>
   <fieldset><legend>De onde é</legend><div class="org">${Object.entries(ORIG).map(([o,[t]])=>`<label><input type="radio" name="o" value="${o}"${(r.o||'p')===o?' checked':''}><span>${t}</span></label>`).join('')}</div></fieldset>
   <label class="ln">Nome, se quiser<input name="n" maxlength="80" autocomplete="off" placeholder="Ex.: FGV, TJ-SC 2026" value="${esc(r.n||'')}"></label>
   <label class="ln">Data<input name="d" type="date" max="${hoje}" value="${esc(r.d||hoje)}"></label>
+  <fieldset class="tmp"><legend>Quanto tempo levou, se quiser</legend><label><input name="hh" inputmode="numeric" autocomplete="off" maxlength="2" value="${esc(r.h&&r.h[0]||'')}"> horas</label><label><input name="hm" inputmode="numeric" autocomplete="off" maxlength="3" value="${esc(r.h&&r.h[1]||'')}"> minutos</label></fieldset>
   <div class="lm cb"><span>Matéria</span><span style="text-align:center">Fiz</span><span style="text-align:center">Acertei</span></div>
   ${MSIM().map(([c,m])=>`<div class="lm" data-c="${c}"><span>${esc(m)}${c==='XX'?'<small>Ou tudo junto, se a prova não separa</small>':''}</span><input inputmode="numeric" autocomplete="off" maxlength="3" aria-label="${esc(m)}: fiz" value="${v(c,0)}"><input inputmode="numeric" autocomplete="off" maxlength="3" aria-label="${esc(m)}: acertei" value="${v(c,1)}"></div>`).join('')}
   <div class="lm tot"><span>Total</span><span id="stF">0</span><span id="stA">0</span></div>
   <h2>Por que errou</h2><p>Se quiser, conte os erros de cada tipo. Aproxime mesmo.</p>
   ${[['Não sabia','Assunto que não vi ou não entendi'],['Confundi','Sabia, mas troquei uma coisa por outra'],['Desatenção','Li errado ou marquei errado']].map(([t,s],i)=>`<div class="lm lw" data-c="w"><span>${t}<small>${s}</small></span><input inputmode="numeric" autocomplete="off" maxlength="3" aria-label="${t}" value="${r.w&&r.w[i]?esc(r.w[i]):''}"></div>`).join('')}
   <p class="er" role="alert" id="stE"></p><div class="bts"><button class="bt1" type="submit">Salvar simulado</button><a class="bt2" href="#evolucao">Cancelar</a></div></form>`;
-  const fm=el.querySelector('form'),le=()=>{const m={};fm.querySelectorAll('.lm[data-c]:not(.lw)').forEach(l=>{m[l.dataset.c]=[...l.querySelectorAll('input')].map(x=>x.value)});return{n:fm.n.value.trim(),o:fm.o.value,d:fm.d.value,m,w:[...fm.querySelectorAll('.lw input')].map(x=>x.value)}};
+  const fm=el.querySelector('form'),le=()=>{const m={};fm.querySelectorAll('.lm[data-c]:not(.lw)').forEach(l=>{m[l.dataset.c]=[...l.querySelectorAll('input')].map(x=>x.value)});return{n:fm.n.value.trim(),o:fm.o.value,d:fm.d.value,m,w:[...fm.querySelectorAll('.lw input')].map(x=>x.value),h:[fm.hh.value.trim(),fm.hm.value.trim()]}};
   const soma=()=>{const z=le(),t=i=>Object.values(z.m).reduce((s,x)=>s+(/^\d+$/.test(x[i].trim())?+x[i]:0),0);$('stF').textContent=t(0);$('stA').textContent=t(1);if(!at)ls('curso-sim-rascunho',JSON.stringify(z))};
   fm.addEventListener('input',e=>{soma();const l=e.target.closest('.lm');if(l)fm.querySelectorAll(`.lm[data-c="${l.dataset.c}"]`).forEach(x=>x.classList.remove('ruim'))});if(at)soma();else{const z=le();$('stF').textContent=Object.values(z.m).reduce((s,x)=>s+(+x[0]||0),0);$('stA').textContent=Object.values(z.m).reduce((s,x)=>s+(+x[1]||0),0)}
   fm.addEventListener('submit',e=>{
     e.preventDefault();const z=le(),c=E.confereSim(z.m,z.w,z.d);fm.querySelectorAll('.ruim').forEach(x=>x.classList.remove('ruim'));
     if(c.erro){$('stE').textContent=(c.onde&&c.onde!=='w'?nomeM(c.onde)+': ':'')+c.erro;const l=fm.querySelector(`.lm[data-c="${c.onde}"]`);if(l){fm.querySelectorAll(`.lm[data-c="${c.onde}"]`).forEach(x=>x.classList.add('ruim'));l.querySelector('input').focus()}return}
-    const k=id||E.id();mudaK('SIM',d=>{d.si[k]={n:z.n,o:z.o,d:c.d,m:c.m,w:c.w,q:Date.now()}});if(!at)try{localStorage.removeItem('curso-sim-rascunho')}catch(x){}
+    const th=z.h[0]||z.h[1]?E.confereH(...z.h):{s:0};if(th.erro){$('stE').textContent='No tempo do simulado: '+th.erro;fm.hh.focus();return}
+    const k=id||E.id();mudaK('SIM',d=>{d.si[k]={n:z.n,o:z.o,d:c.d,m:c.m,w:c.w,...(th.s?{h:th.s}:{}),q:Date.now()}});if(!at)try{localStorage.removeItem('curso-sim-rascunho')}catch(x){}
     simP=k;location.hash='evolucao';setTimeout(()=>avisa(at?'Simulado mudado.':'Simulado registrado.',at?null:()=>mudaK('SIM',d=>{d.si[k]={x:1}})),60);
   });
 }
@@ -333,7 +339,7 @@ function tEvolucao(){
   if(false){html($('evolucao'),`<h1>Evolução</h1><p>${conta==='abrindo'?'Abrindo seus dados…':'Ainda não consegui abrir seus dados. Nada foi perdido; tente de novo quando a internet voltar.'}</p>`);return}
   const e=R.filter(r=>r.est).length,f=R.reduce((s,r)=>s+r.f,0),c=R.reduce((s,r)=>s+r.a,0);
   const vez=daVez().a;
-  html($('evolucao'),`<h1>Evolução</h1><div class="frase"><p>${e?`Você já estudou <mark>${plural(e,'aula','aulas')}</mark> de ${TOT}${E.pct(e,TOT)==='0%'?'':`, ${E.pct(e,TOT)} do edital`}.`:`O curso tem ${TOT} aulas. Cada uma que você estudar fica grifada aqui.`}</p><p>${f?`No TEC, fez ${plural(f,'questão','questões').replace(f,f.toLocaleString('pt-BR'))} e acertou ${c.toLocaleString('pt-BR')}${f>9?` (${E.pct(c,f)})`:''}.`:'Quando você anotar questões do TEC, seus acertos aparecem aqui.'}</p></div>${tSims()}
+  html($('evolucao'),`<h1>Evolução</h1><div class="frase"><p>${e?`Você já estudou <mark>${plural(e,'aula','aulas')}</mark> de ${TOT}${E.pct(e,TOT)==='0%'?'':`, ${E.pct(e,TOT)} do edital`}.`:`O curso tem ${TOT} aulas. Cada uma que você estudar fica grifada aqui.`}</p><p>${f?`No TEC, fez ${plural(f,'questão','questões').replace(f,f.toLocaleString('pt-BR'))} e acertou ${c.toLocaleString('pt-BR')}${f>9?` (${E.pct(c,f)})`:''}.`:'Quando você anotar questões do TEC, seus acertos aparecem aqui.'}</p></div>${tHoras()}${tSims()}
   <h2>Por matéria</h2><div class="evs" style="margin-top:12px">`+ORD.map(m=>{const v=AULAS.filter(a=>a.m===m),n=v.filter(a=>R[a.n-1].est).length,F=v.reduce((s,a)=>s+R[a.n-1].f,0),C=v.reduce((s,a)=>s+R[a.n-1].a,0);
    return `<section class="ev"><h2>${esc(m)}</h2><span>${n} de ${v.length}</span>${folha(v,vez&&vez.n)}${F?`<div class="br"><span>${F<10?`No TEC, acertou ${C} de ${F}`:`No TEC, acertou ${E.pct(C,F)} em ${F.toLocaleString('pt-BR')} questões`}</span><i><u style="width:${100*C/F}%"></u></i></div>`:''}</section>`}).join('')+'</div>'+`<p style="margin-top:26px"><button class="sut" data-a="csv">Baixar uma cópia para abrir no Excel</button></p>${painel()}<h2>Cópia de segurança</h2><p style="max-width:66ch">Guarda seu progresso em um arquivo. Ao abrir uma cópia, ela soma com o que já existe, sem apagar nada.</p><div class="bts"><button class="bt1" data-a="leva">Salvar cópia do progresso</button><button class="bt2" data-a="traz">Abrir uma cópia</button></div>`);
 }
@@ -353,16 +359,101 @@ function traz(){
   };i.click();
 }
 async function baixa(){
-  const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"',L=[['Ordem','Importância','Matéria','Assunto','Estudado','Fiz','Acertei','Errei','% de acerto','Último estudo ou revisão','Revisões','Erros anotados']];
-  AULAS.forEach((a,i)=>{const r=R[i];L.push([a.n,a.p,a.m,a.t,r.est?'Sim':'Não',r.f||'',r.f?r.a:'',r.f?r.f-r.a:'',E.pct(r.a,r.f),E.dataBR(r.ultimo),r.revs||'',E.erros(doc(a.n)).map(x=>x.t).join(' | ')])});
+  const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"',L=[['Ordem','Importância','Matéria','Assunto','Estudado','Fiz','Acertei','Errei','% de acerto','Último estudo ou revisão','Revisões','Horas de estudo','Erros anotados']];
+  AULAS.forEach((a,i)=>{const r=R[i];L.push([a.n,a.p,a.m,a.t,r.est?'Sim':'Não',r.f||'',r.f?r.a:'',r.f?r.f-r.a:'',E.pct(r.a,r.f),E.dataBR(r.ultimo),r.revs||'',(E.totalH(doc(a.n))/3600||'').toLocaleString('pt-BR',{maximumFractionDigits:2}),E.erros(doc(a.n)).map(x=>x.t).join(' | ')])});
   try{await down.save({filename:'estudos-bnb.csv',data:'\ufeff'+L.map(l=>l.map(q).join(';')).join('\r\n')})}catch(e){avisa('A cópia não foi baixada.')}
 }
 const ORD=['Português','Raciocínio Lógico','Lógica de Programação','Arquitetura de Software','Engenharia de Software','Linguagens e Tecnologias','Banco de Dados','Computação em Nuvem','Segurança e LGPD','Governança, SO e Redes'];
+/* ---------- relógio de estudo ---------- */
+/* c é o código do assunto, ou REV para a revisão que mistura matérias */
+const relogio=()=>{const r=((S.REL||{}).ho||{}).r;return r&&r.a&&(r.a==='REV'||AULAS.some(a=>a.i===r.a))?r:null};
+const docH=c=>c==='REV'?'REL':c,nomeH=c=>c==='REV'?'Revisão geral':AULAS[IDX[c]-1].t;
+const aquiH=()=>tela==='aula'&&nAula?cod(nAula):tela==='revisar'||tela==='treino'?'REV':'';
+const poeR=v=>mudaK('REL',d=>{const at=d.ho.r;d.ho.r={...v,q:Math.max(Date.now(),(at&&at.q||0)+1)}});
+const LONGO=3*3600e3;
+function comecaR(c){const t=Date.now();poeR({a:c,k:E.id(),d:E.dataLocal(),s:0,i:t})}
+function pausaR(){const r=relogio();if(r)poeR(r.i?{...r,s:E.conta(r),i:0}:{...r,i:Date.now(),v:0})}
+/* devolve o que guardou; menos de um minuto não vira registro */
+function fechaR(s){
+  const r=relogio();if(!r)return null;const t0=s??E.conta(r),t=t0<60?0:Math.round(t0/60)*60,c=docH(r.a);/* minutos cheios: assim as somas sempre batem */
+  if(t>=60)mudaK(c,d=>{const at=d.ho[r.k];d.ho[r.k]={d:r.d,s:t,q:Math.max(Date.now(),(at&&at.q||0)+1)}});
+  poeR({a:''});return t>=60?{c:r.a,i:r.k,s:t}:null;
+}
+function terminaR(s){const g=fechaR(s);if(g)avisa(`Guardado: ${E.textoH(g.s)} em ${nomeH(g.c)}.`,()=>dlgH(g.i,g.c),'Corrigir');else avisa('Menos de um minuto. Não guardei.')}
+function trocaR(){const c=aquiH();if(!c)return;const g=fechaR();comecaR(c);avisa(g?`Guardei ${E.textoH(g.s)} em ${nomeH(g.c)}. Agora conta nesta.`:'Agora conta nesta.')}
+const relEl=$('rel');let tR=null;
+const mostraN=()=>ls('curso-rel-oculto')!=='1';
+const digital=s=>`${Math.floor(s/3600)}:${String(Math.floor(s/60)%60).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+function pintaR(){
+  const r=relogio(),c=aquiH();relEl.hidden=!r&&!c;relEl.dataset.k=r?(r.i?'on':'pausa'):'';
+  if(r){
+    const h=mostraN()?digital(E.conta(r)):r.i?'Contando':'Pausado';if($('relN').textContent!==h)$('relN').textContent=h;
+    $('relT').setAttribute('aria-label',`Relógio ${r.i?'contando':'pausado'}: ${nomeH(r.a)}. Ver detalhes`);$('relP').setAttribute('aria-label',r.i?'Pausar':'Continuar');
+  }
+  clearTimeout(tR);if(r&&r.i&&!document.hidden&&mostraN())tR=setTimeout(pintaR,1000-(Date.now()-r.i)%1000+15);
+}
+$('relC').onclick=()=>{const c=aquiH();if(c&&!relogio()){comecaR(c);$('relP').focus();avisa(`Contando em ${nomeH(c)}.`)}};
+$('relP').onclick=()=>pausaR();$('relF').onclick=()=>terminaR();$('relT').onclick=()=>dlgR();
+/* o assunto do relógio e a aula aberta são diferentes: avisa, sem mexer em nada */
+function outraR(){const r=relogio(),c=aquiH();if(r&&r.i&&c&&c!==r.a&&!(tela==='revisar'))avisa(`O relógio está contando em ${nomeH(r.a)}.`,trocaR,'Trocar para esta')}
+/* ficou ligado muito tempo: pergunta uma vez ao voltar */
+function longoR(){const r=relogio();if(r&&r.i&&!document.querySelector('dialog[open]')&&Date.now()-Math.max(r.i,r.v||0)>LONGO)dlgR(true)}
+const dh=$('dlgh');let dhFn=null;
+const poeC=s=>{$('hH').value=Math.floor(s/3600)||'';$('hM').value=Math.floor(s/60)%60||'';$('hE').textContent=''};
+function dlgR(longo){
+  const r=relogio();if(!r)return;const s=E.conta(r),c=aquiH();
+  $('hT').textContent=longo?'Ainda está certo?':'Relógio de estudo';
+  $('hP').textContent=longo?`O relógio está ligado em “${nomeH(r.a)}” há ${E.textoH((Date.now()-r.i)/1000)} seguidas. Se você parou antes, corrija o tempo aqui.`:nomeH(r.a)+'. Se esqueceu de ligar ou de parar, corrija o tempo aqui.';
+  $('hOn').hidden=true;$('hDl').hidden=true;poeC(s);const h0=$('hH').value,m0=$('hM').value;
+  /* sem mexer nos campos, vale o tempo exato */
+  const tempo=()=>{if($('hH').value===h0&&$('hM').value===m0)return E.conta(relogio());const z=E.confereH($('hH').value,$('hM').value);if(z.erro){$('hE').textContent=z.erro;return null}return z.s};
+  $('hB').innerHTML=`<button class="bt1" type="submit">${r.i?(longo?'Continuar estudando':'Continuar contando'):'Voltar a contar'}</button><button class="bt2" type="button" data-h="fim">Terminar e guardar</button>`;
+  $('hX').innerHTML=(!longo&&c&&c!==r.a?`<button class="sut" type="button" data-h="troca">Guardar e contar ${c==='REV'?'na revisão geral':'na aula aberta'}</button>`:'')+`<button class="sut" type="button" data-h="oculta">${mostraN()?'Esconder os números':'Mostrar os números'}</button><button class="sut" type="button" data-h="joga">Descartar este tempo</button>`;
+  dhFn=q=>{
+    const at=relogio();if(!at){dh.close();return}
+    if(q==='oculta'){ls('curso-rel-oculto',mostraN()?'1':'0');dh.close();pintaR();return}
+    if(q==='joga'){dh.close();poeR({a:''});avisa('Tempo descartado.',()=>poeR(at));return}
+    if(q==='troca'){dh.close();trocaR();return}
+    const t=tempo();if(t===null)return;dh.close();
+    if(q==='fim')terminaR(t);else{const n=Date.now();poeR({...at,s:t,i:n,v:n})}
+  };
+  dh.showModal();$('hB').firstChild.focus();
+}
+/* anotar na mão ou corrigir um registro */
+function dlgH(i,c){
+  const at=i&&((S[docH(c)]||{}).ho||{})[i];$('hT').textContent=at?'Corrigir as horas':'Anotar horas';$('hP').textContent=at?nomeH(c)+'.':'Para quando você estudou sem ligar o relógio.';
+  $('hOn').hidden=!!at;$('hDl').hidden=false;$('hD').max=E.dataLocal();$('hD').value=at?at.d:E.dataLocal();poeC(at?at.s:0);
+  if(!at)$('hO').innerHTML=ORD.map(m=>`<optgroup label="${esc(m)}">${AULAS.filter(a=>a.m===m).map(a=>`<option value="${a.i}">${esc(a.t)}</option>`).join('')}</optgroup>`).join('')+'<optgroup label="Outros"><option value="REV">Revisão geral</option></optgroup>',$('hO').value=ls('curso-ultima')&&IDX[ls('curso-ultima')]?ls('curso-ultima'):AULAS[0].i;
+  $('hB').innerHTML='<button class="bt1" type="submit">Salvar</button><button class="bt2" type="button" data-h="sai">Cancelar</button>';$('hX').innerHTML='';
+  dhFn=q=>{
+    if(q==='sai'){dh.close();return}
+    const z=E.confereH($('hH').value,$('hM').value,$('hD').value);if(z.erro){$('hE').textContent=z.erro;return}
+    const k=at?c:$('hO').value,n=i||E.id();dh.close();mudaK(docH(k),d=>{d.ho[n]={d:$('hD').value,s:z.s,q:Math.max(Date.now(),at&&at.q+1||0)}});avisa(at?'Horas corrigidas.':'Horas guardadas.');
+  };
+  dh.showModal();(at?$('hH'):$('hO')).focus();
+}
+dh.querySelector('form').addEventListener('submit',e=>{e.preventDefault();dhFn&&dhFn('ok')});
+dh.addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b&&dhFn)dhFn(b.dataset.h)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){pintaR();longoR()}else clearTimeout(tR)});
+function tHoras(){
+  const ab=new Set([...$('evolucao').querySelectorAll('details[open]')].map(x=>x.dataset.k)),o=k=>`data-k="${k}"${ab.has(k)?' open':''}`;
+  const H=AULAS.map(a=>({a,h:E.totalH(doc(a.n))})).filter(x=>x.h),rev=E.totalH(S.REL),sim=E.sims(S.SIM).reduce((s,x)=>s+num(x.h),0),est=H.reduce((s,x)=>s+x.h,0)+rev,mais='<button class="bt2" data-a="maish" data-n="0">Anotar horas</button>';
+  if(!est&&!sim)return `<section class="sims hrs"><h2>Horas de estudo</h2><p>Abra uma aula e toque em “Começar”. O relógio continua contando enquanto você faz questões no TEC, e as horas de cada assunto aparecem aqui.</p>${mais}</section>`;
+  const ac=(a,f)=>f?`<br>${f<10?`${a} de ${f}`:E.pct(a,f)} no TEC`:'';
+  const todos=[...AULAS.flatMap(a=>E.horas(doc(a.n)).map(x=>({...x,c:a.i}))),...E.horas(S.REL).map(x=>({...x,c:'REV'}))].sort((x,y)=>x.d<y.d?1:x.d>y.d?-1:y.q-x.q),vis=todos.slice(0,maisH?1e4:30);
+  return `<section class="sims hrs"><h2>Horas de estudo</h2><p>${est?`Você estudou <b>${E.textoH(est)}</b>`:'Nenhuma hora de estudo guardada ainda'}${sim?`${est?', e fez':'. Você fez'} <b>${E.textoH(sim)}</b> de simulado`:''}.</p>`+
+  ORD.map(m=>{const v=H.filter(x=>x.a.m===m);if(!v.length)return'';const t=v.reduce((s,x)=>s+x.h,0),A=AULAS.filter(a=>a.m===m),f=A.reduce((s,a)=>s+R[a.n-1].f,0),c=A.reduce((s,a)=>s+R[a.n-1].a,0);
+    return `<details class="mat" ${o('h'+ORD.indexOf(m))}><summary><b>${esc(m)}</b><small>${plural(v.length,'assunto','assuntos')}</small><span>${E.textoH(t)}${ac(c,f)}</span></summary><ul class="lh">${v.slice().sort((x,y)=>y.h-x.h).map(({a,h})=>`<li><a href="#aula-${a.n}">${esc(a.t)}</a><span>${E.textoH(h)}${ac(R[a.n-1].a,R[a.n-1].f)}</span></li>`).join('')}</ul></details>`}).join('')+
+  (rev?`<div class="mat so"><b>Revisão geral</b><small>Revisão e treino que misturam matérias</small><span>${E.textoH(rev)}</span></div>`:'')+
+  (todos.length?`<details class="mat" ${o('hreg')}><summary><b>Todos os registros</b><small>Para corrigir ou apagar</small><span>${todos.length}</span></summary><ul class="lh">${vis.map(x=>`<li><div>${esc(nomeH(x.c))}<small>${E.dataBR(x.d)}, ${E.textoH(x.s)}</small></div><div class="ac"><button class="sut" data-a="mudah" data-n="0" data-c="${x.c}" data-i="${esc(x.id)}">Corrigir</button><button class="sut" data-a="tirah" data-n="0" data-c="${x.c}" data-i="${esc(x.id)}">Apagar</button></div></li>`).join('')}</ul>${todos.length>vis.length?'<button class="sut" data-a="todosh">Ver os mais antigos</button>':''}</details>`:'')+
+  `<p style="margin:20px 0 0">${mais}</p></section>`;
+}
+const num=v=>Number.isInteger(v)&&v>0?v:0;let maisH=false;
 const TELAS={inicio:tInicio,revisar:tRevisar,edital:tEdital,evolucao:tEvolucao,treino:()=>{},simulado:()=>{},aula:()=>{acaoAula();tMeus()}};
 const refoca=(id,n)=>foca(document.querySelector(id)||document.querySelector(`main:not([hidden]) [data-a=q][data-n="${n}"]`)||document.querySelector('main:not([hidden]) h1'));
 function desenha(){
   const at=document.activeElement,id=at&&at.dataset&&at.dataset.a?`main:not([hidden]) [data-a="${at.dataset.a}"][data-n="${at.dataset.n}"]`:null;
-  calc();TELAS[tela]();
+  calc();TELAS[tela]();pintaR();
   if(id&&!document.contains(at))refoca(id,at.dataset.n);
 }
 $('filt').innerHTML=['',...ORD].map(m=>`<button data-m="${esc(m)}" aria-pressed="${m===''}">${m?esc(m):'Todas'}</button>`).join('');
@@ -492,16 +583,16 @@ let abriu=false;
 function foca(el){if(!abriu||!el)return;if(!el.matches('a,button,input,summary'))el.tabIndex=-1;el.focus({preventScroll:true})}
 function rota(){
   clearTimeout(tLugar);
-  if($('dlg').open)$('dlg').close();$('aviso').hidden=true;
+  if($('dlg').open)$('dlg').close();if(dh.open)dh.close();$('aviso').hidden=true;
   const m=location.hash.match(/^#(aula|revisar|refazer)-(\d+)$/),t=m?'aula':(location.hash.slice(1).replace(/^simulado-.*/,'simulado')||'inicio');
   tela=TELAS[t]?t:'inicio';vermais=false;
   for(const k of ['casa','revisar','edital','evolucao','treino','simulado','aula'])$(k).hidden=k!==(tela==='inicio'?'casa':tela);
   const ab=m?(m[1]==='aula'?'inicio':'revisar'):tela==='treino'?'revisar':tela==='simulado'?'evolucao':tela;document.querySelectorAll('.abas a').forEach(x=>x.getAttribute('href')==='#'+ab?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current'));
   const era=antes,vai=m?+m[2]:0;lado=era===null||!era&&!vai?0:!era?1:!vai?-1:vai<era?-1:1;
-  if(m){abre(+m[2],m[1]==='aula'?'':m[1]).then(()=>{chega(aula.querySelector('.pg'));antes=vai});return}
+  if(m){abre(+m[2],m[1]==='aula'?'':m[1]).then(()=>{chega(aula.querySelector('.pg'));antes=vai;pintaR();outraR()});return}
   soltaIndice();Tinta.sai();nAula=0;scrollTo(0,0);if(tela==='treino'){calc();sorteia()}if(tela==='simulado')formSim(location.hash.slice(10));document.title=(tela==='inicio'?'':{revisar:'Revisar',edital:'Edital',evolucao:'Evolução',treino:'Treino misturado',simulado:'Registrar simulado'}[tela]+', ')+'Hub BNB';desenha();const mn=$(tela==='inicio'?'casa':tela);foca(mn.querySelector('h1'));chega(mn);antes=0;
 }
-addEventListener('hashchange',rota);rota();abriu=true;sinc();liga();
+addEventListener('hashchange',rota);rota();abriu=true;sinc();liga();setTimeout(longoR,1500);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-if('serviceWorker' in navigator&&location.protocol!=='file:'){const tinha=!!navigator.serviceWorker.controller,t0=Date.now();navigator.serviceWorker.addEventListener('controllerchange',()=>{if(tinha&&Date.now()-t0<15000&&!$('dlg').open&&!ligando&&!($('chv')&&$('chv').value))location.reload()});navigator.serviceWorker.register('sw.js').catch(()=>{})}
+if('serviceWorker' in navigator&&location.protocol!=='file:'){const tinha=!!navigator.serviceWorker.controller,t0=Date.now();navigator.serviceWorker.addEventListener('controllerchange',()=>{if(tinha&&Date.now()-t0<15000&&!document.querySelector('dialog[open]')&&!ligando&&!($('chv')&&$('chv').value))location.reload()});navigator.serviceWorker.register('sw.js').catch(()=>{})}
 }
