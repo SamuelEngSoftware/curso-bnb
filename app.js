@@ -320,7 +320,7 @@ function formSim(id){
   <fieldset><legend>De onde é</legend><div class="org">${Object.entries(ORIG).map(([o,[t]])=>`<label><input type="radio" name="o" value="${o}"${(r.o||'p')===o?' checked':''}><span>${t}</span></label>`).join('')}</div></fieldset>
   <label class="ln">Nome, se quiser<input name="n" maxlength="80" autocomplete="off" placeholder="Ex.: FGV, TJ-SC 2026" value="${esc(r.n||'')}"></label>
   <label class="ln">Data<input name="d" type="date" max="${hoje}" value="${esc(r.d||hoje)}"></label>
-  <fieldset class="tmp"><legend>Quanto tempo levou, se quiser</legend><label><input name="hh" inputmode="numeric" autocomplete="off" maxlength="2" value="${esc(r.h&&r.h[0]||'')}"> horas</label><label><input name="hm" inputmode="numeric" autocomplete="off" maxlength="3" value="${esc(r.h&&r.h[1]||'')}"> minutos</label></fieldset>
+  <fieldset class="tmp"><legend>Quanto tempo levou, se quiser</legend><small>Se já contou este simulado no relógio, deixe em branco.</small><label><input name="hh" inputmode="numeric" autocomplete="off" maxlength="2" value="${esc(r.h&&r.h[0]||'')}"> horas</label><label><input name="hm" inputmode="numeric" autocomplete="off" maxlength="3" value="${esc(r.h&&r.h[1]||'')}"> minutos</label></fieldset>
   <div class="lm cb"><span>Matéria</span><span style="text-align:center">Fiz</span><span style="text-align:center">Acertei</span></div>
   ${MSIM().map(([c,m])=>`<div class="lm" data-c="${c}"><span>${esc(m)}${c==='XX'?'<small>Ou tudo junto, se a prova não separa</small>':''}</span><input inputmode="numeric" autocomplete="off" maxlength="3" aria-label="${esc(m)}: fiz" value="${v(c,0)}"><input inputmode="numeric" autocomplete="off" maxlength="3" aria-label="${esc(m)}: acertei" value="${v(c,1)}"></div>`).join('')}
   <div class="lm tot"><span>Total</span><span id="stF">0</span><span id="stA">0</span></div>
@@ -364,13 +364,27 @@ function traz(){
 async function baixa(){
   const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"',L=[['Ordem','Importância','Matéria','Assunto','Estudado','Fiz','Acertei','Errei','% de acerto','Último estudo ou revisão','Revisões','Horas de estudo','Erros anotados']];
   AULAS.forEach((a,i)=>{const r=R[i];L.push([a.n,a.p,a.m,a.t,r.est?'Sim':'Não',r.f||'',r.f?r.a:'',r.f?r.f-r.a:'',E.pct(r.a,r.f),E.dataBR(r.ultimo),r.revs||'',(E.totalH(doc(a.n))/3600||'').toLocaleString('pt-BR',{maximumFractionDigits:2}),E.erros(doc(a.n)).map(x=>x.t).join(' | ')])});
+  for(const c of [...ORD.map(m=>'G-'+preA(m)),'REV','SIM']){const h=soltas().reduce((s,x)=>x.c===c?s+x.s:s,0);if(h)L.push(['','',materiaH(c),nomeH(c),'','','','','','','',(h/3600).toLocaleString('pt-BR',{maximumFractionDigits:2}),''])}
   try{await down.save({filename:'estudos-bnb.csv',data:'\ufeff'+L.map(l=>l.map(q).join(';')).join('\r\n')})}catch(e){avisa('A cópia não foi baixada.')}
 }
 const ORD=['Português','Raciocínio Lógico','Lógica de Programação','Arquitetura de Software','Engenharia de Software','Linguagens e Tecnologias','Banco de Dados','Computação em Nuvem','Segurança e LGPD','Governança, SO e Redes'];
 /* ---------- relógio de estudo ---------- */
-/* c é o código do assunto, ou REV para a revisão que mistura matérias */
-const relogio=()=>{const r=((S.REL||{}).ho||{}).r;return r&&r.a&&(r.a==='REV'||AULAS.some(a=>a.i===r.a))?r:null};
-const docH=c=>c==='REV'?'REL':c,nomeH=c=>c==='REV'?'Revisão geral':AULAS[IDX[c]-1].t;
+/* c é o código do assunto; G-PT é a matéria em geral (vários assuntos), REV mistura matérias e SIM é simulado.
+   Os três últimos moram no registro REL, com o tipo no campo c. */
+const aulaH=c=>AULAS.find(a=>a.i===c),materiaH=c=>/^G-/.test(c)?CM[c.slice(2)]:'',valeH=c=>c==='REV'||c==='SIM'||!!materiaH(c)||!!aulaH(c);
+const relogio=()=>{const r=((S.REL||{}).ho||{}).r;return r&&r.a&&valeH(r.a)?r:null};
+const docH=c=>aulaH(c)?c:'REL',tipoH=c=>c==='REV'||aulaH(c)?{}:{c},nomeH=c=>c==='REV'?'Revisão geral':c==='SIM'?'Simulado':materiaH(c)?materiaH(c)+', geral':aulaH(c).t;
+const soltas=()=>E.horas(S.REL).map(x=>({...x,c:x.c&&valeH(x.c)?x.c:'REV'}));
+/* escolha em dois passos: matéria e, dentro dela, geral ou um assunto */
+const preA=c=>Object.keys(CM).find(k=>CM[k]===c);
+function poeO(c){
+  const a=aulaH(c),m=a?a.m:materiaH(c);
+  $('hA').innerHTML=ORD.map(x=>`<option value="${preA(x)}">${esc(x)}</option>`).join('')+'<option value="REV">Várias matérias</option><option value="SIM">Simulado</option>';
+  $('hA').value=m?preA(m):c;poeS(a?c:'');
+}
+function poeS(c){const p=$('hA').value,m=CM[p];$('hOn').hidden=!m;$('hO').innerHTML=m?`<option value="">Geral, vários assuntos</option>`+AULAS.filter(a=>a.m===m).map(a=>`<option value="${a.i}">${esc(a.t)}</option>`).join(''):'';$('hO').value=c||''}
+const leO=()=>{const p=$('hA').value;return CM[p]?$('hO').value||'G-'+p:p};
+$('hA').addEventListener('change',()=>poeS(''));
 const aquiH=()=>tela==='aula'&&nAula?cod(nAula):tela==='revisar'||tela==='treino'?'REV':'';
 const poeR=v=>mudaK('REL',d=>{const at=d.ho.r;d.ho.r={...v,q:Math.max(Date.now(),(at&&at.q||0)+1)}});
 const LONGO=3*3600e3;
@@ -379,7 +393,7 @@ function pausaR(){const r=relogio();if(r)poeR(r.i?{...r,s:E.conta(r),i:0}:{...r,
 /* devolve o que guardou; menos de um minuto não vira registro */
 function fechaR(s){
   const r=relogio();if(!r)return null;const t0=s??E.conta(r),t=t0<60?0:Math.round(t0/60)*60,c=docH(r.a);/* minutos cheios: assim as somas sempre batem */
-  if(t>=60)mudaK(c,d=>{const at=d.ho[r.k];d.ho[r.k]={d:r.d,s:t,q:Math.max(Date.now(),(at&&at.q||0)+1)}});
+  if(t>=60)mudaK(c,d=>{const at=d.ho[r.k];d.ho[r.k]={...tipoH(r.a),d:r.d,s:t,q:Math.max(Date.now(),(at&&at.q||0)+1)}});
   poeR({a:''});return t>=60?{c:r.a,i:r.k,s:t}:null;
 }
 function terminaR(s){const g=fechaR(s);if(g)avisa(`Guardado: ${E.textoH(g.s)} em ${nomeH(g.c)}.`,()=>dlgH(g.i,g.c),'Corrigir');else avisa('Menos de um minuto. Não guardei.')}
@@ -388,7 +402,7 @@ const relEl=$('rel'),relB=$('relB');let tR=null,tF=null,aberto=false;
 const digital=s=>`${Math.floor(s/3600)}:${String(Math.floor(s/60)%60).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
 /* recolhido é só uma bolinha, sem número correndo; o tempo aparece ao tocar e some sozinho */
 function pintaR(){
-  const r=relogio(),c=aquiH();relEl.hidden=!r&&!c;relEl.dataset.k=r?(r.i?'on':'pausa'):'';if(!r)aberto=false;relEl.classList.toggle('ab',aberto);
+  const r=relogio(),c=aquiH();relEl.hidden=!r&&tela==='simulado';relEl.dataset.k=r?(r.i?'on':'pausa'):'';if(!r)aberto=false;relEl.classList.toggle('ab',aberto);
   const rot=r?`Relógio ${r.i?'contando':'pausado'}: ${nomeH(r.a)}`:'Começar a contar o tempo';relB.setAttribute('aria-label',rot);relB.title=rot;
   if(r)relB.setAttribute('aria-expanded',aberto);else relB.removeAttribute('aria-expanded');
   clearTimeout(tR);
@@ -416,21 +430,21 @@ relB.addEventListener('keydown',e=>{const q=relB.getBoundingClientRect(),v={Arro
 relB.addEventListener('click',e=>{if(!e.detail)tocaR()});
 function tocaR(){
   if(relogio()){abreR(!aberto);return}
-  const c=aquiH();if(c){comecaR(c);avisa(`Contando em ${nomeH(c)}.`)}
+  const c=aquiH();if(c){comecaR(c);avisa(`Contando em ${nomeH(c)}.`)}else dlgC();
 }
 addEventListener('resize',poeL);document.addEventListener('pointerdown',e=>{if(aberto&&!relEl.contains(e.target))abreR(false)});
 $('relP').onclick=()=>{pausaR();abreR(true)};$('relF').onclick=()=>{abreR(false);terminaR()};$('relT').onclick=()=>{abreR(false);dlgR()};
 /* o assunto do relógio e a aula aberta são diferentes: avisa, sem mexer em nada */
-function outraR(){const r=relogio(),c=aquiH();if(r&&r.i&&c&&c!==r.a&&!(tela==='revisar'))avisa(`O relógio está contando em ${nomeH(r.a)}.`,trocaR,'Trocar para esta')}
+function outraR(){const r=relogio(),c=aquiH();if(r&&r.i&&c&&c!==r.a&&tela!=='revisar'&&!(aulaH(c)&&aulaH(c).m===materiaH(r.a)))avisa(`O relógio está contando em ${nomeH(r.a)}.`,trocaR,'Trocar para esta')}
 /* ficou ligado muito tempo: pergunta uma vez ao voltar */
 function longoR(){const r=relogio();if(r&&r.i&&!document.querySelector('dialog[open]')&&Date.now()-Math.max(r.i,r.v||0)>LONGO)dlgR(true)}
 const dh=$('dlgh');let dhFn=null;
 const poeC=s=>{$('hH').value=Math.floor(s/3600)||'';$('hM').value=Math.floor(s/60)%60||'';$('hE').textContent=''};
 function dlgR(longo){
-  const r=relogio();if(!r)return;const s=E.conta(r),c=aquiH();
+  const r=relogio();if(!r)return;const s=E.conta(r),c=aquiH();$('hTm').hidden=false;$('hAl').hidden=false;poeO(r.a);
   $('hT').textContent=longo?'Ainda está certo?':'Relógio de estudo';
-  $('hP').textContent=longo?`O relógio está ligado em “${nomeH(r.a)}” há ${E.textoH((Date.now()-r.i)/1000)} seguidas. Se você parou antes, corrija o tempo aqui.`:nomeH(r.a)+'. Se esqueceu de ligar ou de parar, corrija o tempo aqui.';
-  $('hOn').hidden=true;$('hDl').hidden=true;poeC(s);const h0=$('hH').value,m0=$('hM').value;
+  $('hP').textContent=longo?`O relógio está ligado em “${nomeH(r.a)}” há ${E.textoH((Date.now()-r.i)/1000)} seguidas. Se você parou antes, corrija o tempo aqui.`:'Se esqueceu de ligar ou de parar, corrija aqui. Dá para mudar o assunto também.';
+  $('hDl').hidden=true;poeC(s);const h0=$('hH').value,m0=$('hM').value;
   /* sem mexer nos campos, vale o tempo exato */
   const tempo=()=>{if($('hH').value===h0&&$('hM').value===m0)return E.conta(relogio());const z=E.confereH($('hH').value,$('hM').value);if(z.erro){$('hE').textContent=z.erro;return null}return z.s};
   $('hB').innerHTML=`<button class="bt1" type="submit">${r.i?(longo?'Continuar estudando':'Continuar contando'):'Voltar a contar'}</button><button class="bt2" type="button" data-h="fim">Terminar e guardar</button>`;
@@ -439,42 +453,51 @@ function dlgR(longo){
     const at=relogio();if(!at){dh.close();return}
     if(q==='joga'){dh.close();poeR({a:''});avisa('Tempo descartado.',()=>poeR(at));return}
     if(q==='troca'){dh.close();trocaR();return}
-    const t=tempo();if(t===null)return;dh.close();
-    if(q==='fim')terminaR(t);else{const n=Date.now();poeR({...at,s:t,i:n,v:n})}
+    const t=tempo(),a=leO();if(t===null)return;dh.close();
+    if(q==='fim'){if(a!==at.a)poeR({...at,a});terminaR(t)}else{const n=Date.now();poeR({...at,a,s:t,i:n,v:n})}
   };
   dh.showModal();$('hB').firstChild.focus();
 }
+/* começar fora de uma aula: escolhe a matéria e, se quiser, o assunto */
+function dlgC(){
+  $('hT').textContent='O que você vai estudar?';$('hP').textContent='Se for um caderno com vários assuntos da mesma matéria, deixe em “Geral”.';
+  const u=ls('curso-hult'),l=ls('curso-ultima');poeO(u&&valeH(u)?u:l&&aulaH(l)?l:AULAS[0].i);$('hAl').hidden=false;$('hTm').hidden=true;$('hDl').hidden=true;$('hE').textContent='';
+  $('hB').innerHTML='<button class="bt1" type="submit">Começar</button><button class="bt2" type="button" data-h="sai">Cancelar</button>';$('hX').innerHTML='';
+  dhFn=q=>{dh.close();if(q==='sai'||relogio())return;const c=leO();ls('curso-hult',c);comecaR(c);avisa(`Contando em ${nomeH(c)}.`)};
+  dh.showModal();$('hA').focus();
+}
 /* anotar na mão ou corrigir um registro */
 function dlgH(i,c){
-  const at=i&&((S[docH(c)]||{}).ho||{})[i];$('hT').textContent=at?'Corrigir as horas':'Anotar horas';$('hP').textContent=at?nomeH(c)+'.':'Para quando você estudou sem ligar o relógio.';
-  $('hOn').hidden=!!at;$('hDl').hidden=false;$('hD').max=E.dataLocal();$('hD').value=at?at.d:E.dataLocal();poeC(at?at.s:0);
-  if(!at)$('hO').innerHTML=ORD.map(m=>`<optgroup label="${esc(m)}">${AULAS.filter(a=>a.m===m).map(a=>`<option value="${a.i}">${esc(a.t)}</option>`).join('')}</optgroup>`).join('')+'<optgroup label="Outros"><option value="REV">Revisão geral</option></optgroup>',$('hO').value=ls('curso-ultima')&&IDX[ls('curso-ultima')]?ls('curso-ultima'):AULAS[0].i;
+  const at=i&&((S[docH(c)]||{}).ho||{})[i],l=ls('curso-ultima');$('hT').textContent=at?'Corrigir as horas':'Anotar horas';$('hP').textContent=at?'Mude o que precisar.':'Fez um caderno com vários assuntos da mesma matéria? Deixe em “Geral”.';
+  poeO(at?c:l&&aulaH(l)?'G-'+l.slice(0,2):'G-'+preA(ORD[0]));$('hAl').hidden=false;$('hTm').hidden=false;$('hDl').hidden=false;$('hD').max=E.dataLocal();$('hD').value=at?at.d:E.dataLocal();poeC(at?at.s:0);
   $('hB').innerHTML='<button class="bt1" type="submit">Salvar</button><button class="bt2" type="button" data-h="sai">Cancelar</button>';$('hX').innerHTML='';
   dhFn=q=>{
     if(q==='sai'){dh.close();return}
     const z=E.confereH($('hH').value,$('hM').value,$('hD').value);if(z.erro){$('hE').textContent=z.erro;return}
-    const k=at?c:$('hO').value,n=i||E.id();dh.close();mudaK(docH(k),d=>{d.ho[n]={d:$('hD').value,s:z.s,q:Math.max(Date.now(),at&&at.q+1||0)}});avisa(at?'Horas corrigidas.':'Horas guardadas.');
+    /* mudou de assunto: apaga o antigo e cria outro, porque o apagado sempre vence entre aparelhos */
+    const k=leO(),muda=at&&k!==c,n=at&&!muda?i:E.id(),v={...tipoH(k),d:$('hD').value,s:z.s,q:Math.max(Date.now(),at&&at.q+1||0)};dh.close();
+    if(muda)mudaK(docH(c),d=>{d.ho[i]={x:1}});mudaK(docH(k),d=>{d.ho[n]=v});avisa(at?'Horas corrigidas.':`Guardado: ${E.textoH(z.s)} em ${nomeH(k)}.`);
   };
-  dh.showModal();(at?$('hH'):$('hO')).focus();
+  dh.showModal();(at?$('hH'):$('hA')).focus();
 }
 dh.querySelector('form').addEventListener('submit',e=>{e.preventDefault();dhFn&&dhFn('ok')});
 dh.addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b&&dhFn)dhFn(b.dataset.h)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){pintaR();longoR()}else clearTimeout(tR)});
 function tHoras(){
   const ab=new Set([...$('evolucao').querySelectorAll('details[open]')].map(x=>x.dataset.k)),o=k=>`data-k="${k}"${ab.has(k)?' open':''}`;
-  const todos=[...AULAS.flatMap(a=>E.horas(doc(a.n)).map(x=>({...x,c:a.i}))),...E.horas(S.REL).map(x=>({...x,c:'REV'}))].sort((x,y)=>x.d<y.d?1:x.d>y.d?-1:y.q-x.q),vis=todos.slice(0,maisH?1e4:30),Z=E.sims(S.SIM).filter(x=>num(x.h)),mais='<button class="bt2" data-a="maish" data-n="0">Anotar horas</button>';
+  const todos=[...AULAS.flatMap(a=>E.horas(doc(a.n)).map(x=>({...x,c:a.i}))),...soltas()].sort((x,y)=>x.d<y.d?1:x.d>y.d?-1:y.q-x.q),vis=todos.slice(0,maisH?1e4:30),Z=E.sims(S.SIM).filter(x=>num(x.h)),mais='<button class="bt2" data-a="maish" data-n="0">Anotar horas</button>';
   if(!todos.length&&!Z.length)return `<section class="sims hrs"><h2>Horas de estudo</h2><p>Abra uma aula e toque na bolinha com o triângulo, no canto da tela. O relógio continua contando enquanto você faz questões no TEC, e as horas de cada assunto aparecem aqui.</p>${mais}</section>`;
-  const P=E.periodo(perH,perK,dia),den=x=>x.d>=P.de&&x.d<=P.ate,V=todos.filter(den),est=V.reduce((s,x)=>s+x.s,0),sim=Z.filter(den).reduce((s,x)=>s+x.h,0),prim=[...todos,...Z].reduce((s,x)=>x.d<s?x.d:s,'9999');
+  const P=E.periodo(perH,perK,dia),den=x=>x.d>=P.de&&x.d<=P.ate,V0=todos.filter(den),V=V0.filter(x=>x.c!=='SIM'),est=V.reduce((s,x)=>s+x.s,0),sim=Z.filter(den).reduce((s,x)=>s+x.h,0)+V0.reduce((s,x)=>x.c==='SIM'?s+x.s:s,0),prim=[...todos,...Z].reduce((s,x)=>x.d<s?x.d:s,'9999');
   const ac=(a,f)=>f?`${f<10?`${a} de ${f}`:E.pct(a,f)} no TEC`:'',pc=h=>{const p=100*h/est;return p<1?'<1%':Math.round(p)+'%'};
   /* cada matéria tem sempre a mesma cor, em qualquer período */
-  const L=ORD.map((m,i)=>{const A=AULAS.filter(a=>a.m===m),v=A.map(a=>({a,h:V.reduce((s,x)=>x.c===a.i?s+x.s:s,0)})).filter(x=>x.h).sort((x,y)=>y.h-x.h);return{i,m,v,h:v.reduce((s,x)=>s+x.h,0),f:A.reduce((s,a)=>s+R[a.n-1].f,0),c:A.reduce((s,a)=>s+R[a.n-1].a,0)}}).concat({i:'r',m:'Revisão geral',v:null,h:V.reduce((s,x)=>x.c==='REV'?s+x.s:s,0)}).filter(x=>x.h).sort((x,y)=>y.h-x.h);
+  const L=ORD.map((m,i)=>{const A=AULAS.filter(a=>a.m===m),v=A.map(a=>({a,h:V.reduce((s,x)=>x.c===a.i?s+x.s:s,0)})).filter(x=>x.h).sort((x,y)=>y.h-x.h);const ge=V.reduce((s,x)=>x.c==='G-'+preA(m)?s+x.s:s,0);return{i,m,v,ge,h:v.reduce((s,x)=>s+x.h,ge),f:A.reduce((s,a)=>s+R[a.n-1].f,0),c:A.reduce((s,a)=>s+R[a.n-1].a,0)}}).concat({i:'r',m:'Revisão geral',v:null,h:V.reduce((s,x)=>x.c==='REV'?s+x.s:s,0)}).filter(x=>x.h).sort((x,y)=>y.h-x.h);
   if(!L.some(x=>String(x.i)===fatH))fatH='';const F=L.find(x=>String(x.i)===fatH);
   return `<section class="sims hrs"><h2>Horas de estudo</h2>
   <div class="perio" role="group" aria-label="Período">${[['d','Dia'],['s','Semana'],['m','Mês'],['a','Ano'],['t','Tudo']].map(([k,t])=>`<button data-a="perh" data-n="${k}" data-k="${k}" aria-pressed="${perH===k}">${t}</button>`).join('')}</div>
   <div class="quand">${perH==='t'?'':`<button data-a="andah" data-n="-" data-k="1" aria-label="Período anterior"${prim<P.de?'':' disabled'}><i></i></button>`}<b>${P.nome}</b>${perH==='t'?'':`<button class="pf" data-a="andah" data-n="+" data-k="-1" aria-label="Período seguinte"${perK?'':' disabled'}><i></i></button>`}</div>
   ${est?`<div class="rosca"><svg viewBox="0 0 240 240" role="img" aria-label="Horas por matéria. Os números estão na lista abaixo.">${rosca(L,est)}</svg><div class="cen" aria-live="polite"><b>${E.textoH(F?F.h:est)}</b><span>${F?esc(F.m)+', '+pc(F.h):'no total'}</span></div></div>`+
-  L.map(x=>{const cab=`<b><i class="amos" style="--c:var(--h${x.i})"></i>${esc(x.m)}</b><small>${x.v?plural(x.v.length,'assunto','assuntos')+(perH==='t'&&x.f?', '+ac(x.c,x.f):''):'Revisão e treino que misturam matérias'}</small><span><strong>${E.textoH(x.h)}</strong><br>${pc(x.h)}</span>`;
-    return x.v?`<details class="mat" ${o('h'+x.i)}><summary>${cab}</summary><ul class="lh">${x.v.map(({a,h})=>`<li><a href="#aula-${a.n}">${esc(a.t)}</a><span>${E.textoH(h)}${perH==='t'&&R[a.n-1].f?'<br>'+ac(R[a.n-1].a,R[a.n-1].f):''}</span></li>`).join('')}</ul></details>`:`<div class="mat so">${cab}</div>`}).join(''):'<p class="nada">Nada anotado neste período.</p>'}
+  L.map(x=>{const cab=`<b><i class="amos" style="--c:var(--h${x.i})"></i>${esc(x.m)}</b><small>${x.v?(x.v.length?plural(x.v.length,'assunto','assuntos')+(x.ge?' e geral':''):'Geral')+(perH==='t'&&x.f?', '+ac(x.c,x.f):''):'Revisão e treino que misturam matérias'}</small><span><strong>${E.textoH(x.h)}</strong><br>${pc(x.h)}</span>`;
+    return x.v?`<details class="mat" ${o('h'+x.i)}><summary>${cab}</summary><ul class="lh">${x.ge?`<li><div><b>Geral</b><small>Vários assuntos juntos</small></div><span>${E.textoH(x.ge)}</span></li>`:''}${x.v.map(({a,h})=>`<li><a href="#aula-${a.n}">${esc(a.t)}</a><span>${E.textoH(h)}${perH==='t'&&R[a.n-1].f?'<br>'+ac(R[a.n-1].a,R[a.n-1].f):''}</span></li>`).join('')}</ul></details>`:`<div class="mat so">${cab}</div>`}).join(''):'<p class="nada">Nada anotado neste período.</p>'}
   ${sim?`<p class="fora">À parte, <b>${E.textoH(sim)}</b> de simulado.</p>`:''}
   <p style="margin:20px 0 26px">${mais}</p>`+
   (todos.length?`<details class="mat" ${o('hreg')}><summary><b>Todos os registros</b><small>Para corrigir ou apagar</small><span>${todos.length}</span></summary><ul class="lh">${vis.map(x=>`<li><div>${esc(nomeH(x.c))}<small>${E.dataBR(x.d)}, ${E.textoH(x.s)}</small></div><div class="ac"><button class="sut" data-a="mudah" data-n="0" data-c="${x.c}" data-i="${esc(x.id)}">Corrigir</button><button class="sut" data-a="tirah" data-n="0" data-c="${x.c}" data-i="${esc(x.id)}">Apagar</button></div></li>`).join('')}</ul>${todos.length>vis.length?'<button class="sut" data-a="todosh">Ver os mais antigos</button>':''}</details>`:'')+'</section>';
